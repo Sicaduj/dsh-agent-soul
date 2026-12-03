@@ -13,7 +13,7 @@ kind: "package-bundle"
 
   <p>
     <a href="https://github.com/Sicaduj/dsh-agent-soul/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Sicaduj/dsh-agent-soul?display_name=tag&amp;sort=semver&amp;color=2563eb" /></a>
-    <img alt="DSH 0.2.2-rc.3 or newer" src="https://img.shields.io/badge/DSH-0.2.2--rc.3%2B-145af3" />
+    <img alt="DSH 0.2.3-alpha.3 or newer" src="https://img.shields.io/badge/DSH-0.2.3--alpha.3%2B-145af3" />
     <img alt="Node.js 24.9 or newer" src="https://img.shields.io/badge/Node.js-%3E%3D24.9.0-339933?logo=nodedotjs&amp;logoColor=white" />
   </p>
 
@@ -41,7 +41,7 @@ a visual editor in **Settings → Agent Soul**, durable cold-resume bindings, an
 session-scoped orchestrator doctrine.
 
 > [!IMPORTANT]
-> **Compatibility:** DSH `0.2.2-rc.3+`, Node.js `>=24.9.0`, and the base
+> **Compatibility:** DSH `0.2.3-alpha.3+` (latest), Node.js `>=24.9.0`, and the base
 > `@deepseek-ai/dsh-base` composition. Keep the shipped `tool-agent-team` row enabled.
 
 ### How it works
@@ -183,7 +183,7 @@ always read-only and those controls do not exist — skip the `bundledEditable` 
 README.
 
 **Working-tree scope (0.6.4).** This README documents the working tree whose manifest is `0.6.4`:
-the DSH `0.2.2-rc.3` Agent Teams port. The plugin is now a soul-aware layer over the shipped
+the DSH `0.2.3-alpha.3` Agent Teams port. The plugin is now a soul-aware layer over the shipped
 subagent-based Team tools rather than a replacement for the shipped Team row.
 
 </details>
@@ -192,7 +192,7 @@ subagent-based Team tools rather than a replacement for the shipped Team row.
 
 ### Requirements
 
-- **DSH `0.2.2-rc.3` or newer.** The plugin uses `ctx.subagents.startActivation`,
+- **DSH `0.2.3-alpha.3` or newer** (current latest release). The plugin uses `ctx.subagents.startActivation`,
   `ctx.subagents.rootOf`/`namesOf`/`listDescendants`, and the base `tool-agent-team` row. The
   pre-0.2.2 roster API (`tryMembership`, `spawnTeammate`, `listMembers`) is gone and is not
   supported.

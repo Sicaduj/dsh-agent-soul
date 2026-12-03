@@ -33,7 +33,18 @@ kind: "package-bundle"
 
 An **Agent Soul** is one Markdown file with YAML frontmatter that defines a delegated teammate's
 identity, purpose, tool permissions, model route, context preference, and optional slash command.
-Its Markdown body is the operating contract that teammate receives.
+Its Markdown body is the operating contract that teammate receives, and every Soul is delivered to
+its agent as a **system prompt**.
+
+> [!NOTE]
+> **Souls become system prompts.** The composed Soul — its contract preamble, Role Definition, Inputs
+> You Will See, Hard Rules, Output Format, and any extra Markdown — is registered as a scoped
+> system-prompt section at the deployment-persona order, and every teammate `spawn_teammate`
+> creates — a fresh spawn and a cold-resumed one alike — receives its own Soul there. That placement
+> is why the body is authoritative rather than advisory. A system prompt is the foundational rulebook
+> for an agent: it fixes the role, the boundaries, and how decisions are made across a multi-step
+> task. A teammate chooses its own tools and revises its own plan between steps, so clear standing
+> instructions are what keep it reliable instead of wandering off course.
 
 This bundle adds soul-aware delegation to DSH 0.2.2 Agent Teams. The shipped `tool-agent-team`
 row keeps the task board and Team policy; Agent Soul adds `spawn_teammate`, the Lead's Soul catalog,

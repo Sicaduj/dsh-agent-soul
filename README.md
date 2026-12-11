@@ -26,7 +26,7 @@ kind: "package-bundle"
     <a href="#troubleshooting">Troubleshooting</a>
   </p>
 
-  <sub><code>@local/dsh-agent-soul</code> · package version 0.6.5</sub>
+  <sub><code>@local/dsh-agent-soul</code> · package version 0.6.6</sub>
 </div>
 
 ## Overview
@@ -193,7 +193,7 @@ edits. On a 0.3.0-or-earlier installation, the packaged souls and `defaults/orch
 always read-only and those controls do not exist — skip the `bundledEditable` paragraphs in this
 README.
 
-**Working-tree scope (0.6.5).** This README documents the working tree whose manifest is `0.6.5`:
+**Working-tree scope (0.6.6).** This README documents the working tree whose manifest is `0.6.6`:
 the DSH `0.3.0-alpha.1` Agent Teams port. The plugin is now a soul-aware layer over the shipped
 subagent-based Team tools rather than a replacement for the shipped Team row.
 

@@ -267,15 +267,16 @@ Both `spawn_teammate` (Lead tool) and a user-invocable slash command enter throu
    is no fallback to `generalist`); a document or state directory that cannot be read fails the spawn
    with its path. An explicit `agent_type` never reads the preferences document. There is no generic
    fallback.
-3. Validate the soul's tool list against the Lead's visible tool definitions (`lead.ctx.tools.getAll()` in DSH 0.3.0):
-   - Team tools are rejected: they are own-scope and cannot be restricted.
-   - A name is accepted when it resolves to a visible tool: an exact registration wins, and the one
-     portable exception is the shell pair — a declared `bash`/`pwsh` resolves to the registered
-     counterpart (DSH registers `bash` on POSIX, `pwsh` on Windows), so a platform-neutral soul is
-     accepted on either host. No other name is aliased.
-   - Any other name not visible in the current session is rejected before a teammate exists.
-   - When the `tools` service is unavailable, the check is skipped; a failure of
-     `tools.getAll()` itself is logged and the check is skipped.
+3. Validate the soul's static tool-list rules:
+   - Team task/control tools are rejected: every teammate keeps them automatically and they cannot
+     be restricted.
+   - Lead-only tools and generic subagent tools are rejected.
+   - DSH 0.3.0 exposes no stable full tool enumeration for an Agent (a PTC-rooted Agent lists only
+     `run_code`), so whether a declared name exists is decided when the matrix is applied:
+     `restrict({ allow })` is probed per name, an exact registration wins, and the one portable
+     exception is the shell pair — a declared `bash`/`pwsh` resolves to the registered counterpart
+     (DSH registers `bash` on POSIX, `pwsh` on Windows). No other name is aliased. Unresolved
+     names are reported as a warning and stay out of the matrix.
 4. Resolve `context`: explicit tool argument → soul `context` → `config.defaultContext`; reject
    anything other than `fresh`/`fork`. The Agent Teams provider is `freshProvider`/`forkProvider`.
 5. Resolve the model declaration through `deps.resolveModel`. `undefined` means inherit.

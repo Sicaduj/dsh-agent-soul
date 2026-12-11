@@ -75,7 +75,7 @@ route-inheritance change from PR #5, still apply and are not reverted by leaving
 present in the current working tree, not in that release history. Behavior described in the sections
 below may therefore differ from a published 0.4.0 installation.
 
-**0.6.5 working tree (DSH 0.3.0 port).** The manifest is `0.6.5` and the GUI tool catalog
+**0.6.6 working tree (DSH 0.3.0 port).** The manifest is `0.6.6` and the GUI tool catalog
 advertises the missing `bash`/`pwsh` spelling as one
 marked portable-alias entry (`portableAliasOf`); the save validator and preview accept either
 spelling, and the spawn, apply, and orchestrator paths resolve it to the live one. This change and
@@ -198,13 +198,13 @@ Route names and payloads (the browser half addresses them without the leading sl
 ### `GET /agent-soul/overview`
 
 200 body (example values are illustrative; `plugin.version` is read from the real manifest —
-`0.6.5` at this revision (the DSH 0.3.0 port). The no-`pluginMeta` fallback constant
-`PLUGIN_META_DEFAULTS` in `lib/gui-host.js` reports `0.6.5`; it is used only when the Host
+`0.6.6` at this revision (the DSH 0.3.0 port). The no-`pluginMeta` fallback constant
+`PLUGIN_META_DEFAULTS` in `lib/gui-host.js` reports `0.6.6`; it is used only when the Host
 passes no plugin metadata):
 
 ```jsonc
 {
-  "plugin": { "name": "@local/dsh-agent-soul", "version": "0.6.5", "root": "/abs/workspace" },
+  "plugin": { "name": "@local/dsh-agent-soul", "version": "0.6.6", "root": "/abs/workspace" },
   "settings": {
     "dirs": [".dsh/agents"],
     "resolvedDirs": ["/abs/workspace/.dsh/agents"],
@@ -797,7 +797,9 @@ Tools are the visible, restrictable tool definitions of the Lead that speaks for
 page edits (the same workspace-matched Lead the command-status check uses, with the first live
 Lead as fallback; visible tools minus `TEAM_TOOL_NAMES` and the Lead-only `manage_agent_souls`,
 descriptions truncated to 200 chars), `source` is `'none'` with empty arrays when no live Lead
-exists or the tools service is unavailable. Models come from `llm.listProviders()` +
+exists or the tools service is unavailable. A PTC-rooted Lead lists only `run_code` through the
+tools service and its program bindings are not listable, so that case also reports `'none'` — the
+save validator then skips unknown-tool blocking instead of rejecting valid names. Models come from `llm.listProviders()` +
 `llm.listModels(provider)` with every rejection degrading to an empty list. `teamTools` is the
 sorted `TEAM_TOOL_NAMES` list: those tools are Agent-scoped and never restrictable, so a teammate
 soul must not name them; the orchestrator matrix *may* name them, and the browser uses this list

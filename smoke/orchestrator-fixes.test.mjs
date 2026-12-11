@@ -40,7 +40,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { createOrchestratorRuntime, installOrchestratorCommand, orchestratorFixedIdentity } from '../lib/orchestrator.js'
-import { installSoulSurface } from '../lib/tools.js'
+import { installSoulSurface, installSoulToolRegistry } from '../lib/tools.js'
 
 /** The real package root, used only to read the bundled defaults. */
 const REAL_PACKAGE = fileURLToPath(new URL('..', import.meta.url))
@@ -187,6 +187,7 @@ function fakeAgent(options = {}) {
       tools: {
         restrict(request) { state.restrictions.push(request); return { dispose() {} } },
         definitions() { return [] },
+        getAll() { return [] },
         get(name) { return name === 'spawn_teammate' ? state.spawnTool : undefined },
       },
       effect(callback) {
@@ -746,38 +747,21 @@ test('the fixed identity always states Soul-only delegation', async t => {
 })
 
 test('spawn_teammate context schema describes the real defaultContext resolution', async t => {
-  const registered = []
-  const scope = {
-    systemPrompt: {
-      section() { return () => {} },
-      context() { return () => {} },
-      getSectionOrder() { return 10 },
-    },
-    tools: {
-      register(definition) { registered.push(definition); return () => {} },
-    },
+  let registry
+  const ctx = {
+    tools: { include(source) { registry = source; return () => {} } },
+    agents: { list: () => [], get: () => undefined },
+    on: () => () => {},
+    get: () => undefined,
   }
-  const catalog = { promptText() { return 'CATALOG' } }
   const deps = {
-    ctx: { get() { return undefined } },
-    logger: { warn() {} },
-    catalog,
-    rootOf() { return '/tmp/unused' },
+    spawnTeamMember: async () => {},
+    describeSouls: async () => ({ souls: [], diagnostics: [], roots: [] }),
   }
-  const disposer = installSoulSurface(
-    { id: 'fake-lead' },
-    scope,
-    {
-      ctx: { get(name) { return name === 'agentTeams' ? { isEnabled: () => true } : undefined } },
-      config: {},
-      catalog,
-      deps,
-      member: { role: 'lead', name: 'lead', enabled: true, root: { id: 'fake-lead' } },
-    },
-  )
-  ok(typeof disposer === 'function', 'the soul surface installs a disposer')
+  const disposer = installSoulToolRegistry(ctx, deps)
+  ok(typeof disposer?.dispose === 'function', 'the soul tool registry installs a disposer')
 
-  const spawn = registered.find(definition => definition.name === 'spawn_teammate')
+  const spawn = registry.get('spawn_teammate')
   ok(spawn !== undefined, 'spawn_teammate is registered')
   const context = spawn.parameters.properties.context
   const expected = "fresh starts without Lead history; fork inherits completed Lead turns. Resolution order: the explicit context passed to this call, then the selected Soul's declared context, then the configured default context (config.defaultContext, normally fresh)."
@@ -788,6 +772,6 @@ test('spawn_teammate context schema describes the real defaultContext resolution
   ok(context.description.indexOf("selected Soul's declared context") < context.description.indexOf('config.defaultContext'),
     'the Soul declaration is resolved before the configured default')
   ok(!context.description.includes('else fresh'), 'no unconditional fresh fallback remains')
-  disposer()
+  disposer.dispose()
   t.diagnostic('spawn_teammate context description asserted from the registered schema')
 })

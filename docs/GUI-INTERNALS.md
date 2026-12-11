@@ -75,7 +75,7 @@ route-inheritance change from PR #5, still apply and are not reverted by leaving
 present in the current working tree, not in that release history. Behavior described in the sections
 below may therefore differ from a published 0.4.0 installation.
 
-**0.6.4 working tree (DSH 0.2.2 port).** The manifest is `0.6.4` and the GUI tool catalog
+**0.6.5 working tree (DSH 0.3.0 port).** The manifest is `0.6.5` and the GUI tool catalog
 advertises the missing `bash`/`pwsh` spelling as one
 marked portable-alias entry (`portableAliasOf`); the save validator and preview accept either
 spelling, and the spawn, apply, and orchestrator paths resolve it to the live one. This change and
@@ -154,7 +154,7 @@ default-Soul release adds the preference endpoints; the packaged-defaults config
 part of 0.4.0 (see "Release status (2026-11-08 UTC)"). Each is registered on
 `ctx.webServer.register({ kind: 'exact', path, handler })` with the absolute paths below.
 Every handler first consults the composition's trust fence and answers 401/403/503 when it rejects.
-DSH 0.2.2 exposes `connection.admit({ headers, method, url })`; the GUI child context must also
+DSH 0.3.0 exposes `connection.admit({ headers, method, url })`; the GUI child context must also
 inject the nested `connection.authentication` verifier that `admit` reads:
 
 ```js
@@ -198,13 +198,13 @@ Route names and payloads (the browser half addresses them without the leading sl
 ### `GET /agent-soul/overview`
 
 200 body (example values are illustrative; `plugin.version` is read from the real manifest —
-`0.6.4` at this revision (the DSH 0.2.2 port). The no-`pluginMeta` fallback constant
-`PLUGIN_META_DEFAULTS` in `lib/gui-host.js` reports `0.6.4`; it is used only when the Host
+`0.6.5` at this revision (the DSH 0.3.0 port). The no-`pluginMeta` fallback constant
+`PLUGIN_META_DEFAULTS` in `lib/gui-host.js` reports `0.6.5`; it is used only when the Host
 passes no plugin metadata):
 
 ```jsonc
 {
-  "plugin": { "name": "@local/dsh-agent-soul", "version": "0.6.4", "root": "/abs/workspace" },
+  "plugin": { "name": "@local/dsh-agent-soul", "version": "0.6.5", "root": "/abs/workspace" },
   "settings": {
     "dirs": [".dsh/agents"],
     "resolvedDirs": ["/abs/workspace/.dsh/agents"],

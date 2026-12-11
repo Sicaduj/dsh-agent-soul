@@ -1,8 +1,8 @@
 {
   "name": "@local/dsh-agent-soul",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "private": true,
-  "description": "Agent Soul definitions for DSH 0.2.2 Agent Teams: soul-aware spawn and catalog on top of the base Team task board, per-teammate persona, tool permission matrix, model routing, and user-invocable slash commands from Markdown + YAML frontmatter files, editable in Settings > Agent Soul. Ships a bundled soul catalog and orchestrator doctrine, so /orchestrate works in any workspace right after installation.",
+  "description": "Agent Soul definitions for DSH 0.3.0 Agent Teams: soul-aware spawn and catalog on top of the base Team task board, per-teammate persona, tool permission matrix, model routing, and user-invocable slash commands from Markdown + YAML frontmatter files, editable in Settings > Agent Soul. Ships a bundled soul catalog and orchestrator doctrine, so /orchestrate works in any workspace right after installation.",
   "type": "module",
   "icon": "./icon.svg",
   "main": "index.js",
@@ -43,6 +43,10 @@
         "@deepseek-ai/dsh-client-ui-settings"
       ]
     }
+  },
+  "engines": {
+    "dsh": "^0.3.0-alpha.1",
+    "node": ">=24.22.3"
   },
   "license": "MIT"
 }

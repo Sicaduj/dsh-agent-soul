@@ -13,8 +13,8 @@ kind: "package-bundle"
 
   <p>
     <a href="https://github.com/Sicaduj/dsh-agent-soul/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Sicaduj/dsh-agent-soul?display_name=tag&amp;sort=semver&amp;color=2563eb" /></a>
-    <img alt="DSH 0.2.3-alpha.3 or newer" src="https://img.shields.io/badge/DSH-0.2.3--alpha.3%2B-145af3" />
-    <img alt="Node.js 24.9 or newer" src="https://img.shields.io/badge/Node.js-%3E%3D24.9.0-339933?logo=nodedotjs&amp;logoColor=white" />
+    <img alt="DSH 0.3.0-alpha.1 or newer" src="https://img.shields.io/badge/DSH-0.3.0--alpha.1%2B-145af3" />
+    <img alt="Node.js 24.22 or newer" src="https://img.shields.io/badge/Node.js-%3E%3D24.22.3-339933?logo=nodedotjs&amp;logoColor=white" />
   </p>
 
   <p>
@@ -26,7 +26,7 @@ kind: "package-bundle"
     <a href="#troubleshooting">Troubleshooting</a>
   </p>
 
-  <sub><code>@local/dsh-agent-soul</code> · package version 0.6.4</sub>
+  <sub><code>@local/dsh-agent-soul</code> · package version 0.6.5</sub>
 </div>
 
 ## Overview
@@ -46,13 +46,13 @@ its agent as a **system prompt**.
 > task. A teammate chooses its own tools and revises its own plan between steps, so clear standing
 > instructions are what keep it reliable instead of wandering off course.
 
-This bundle adds soul-aware delegation to DSH 0.2.2 Agent Teams. The shipped `tool-agent-team`
+This bundle adds soul-aware delegation to DSH 0.3.0 Agent Teams. The shipped `tool-agent-team`
 row keeps the task board and Team policy; Agent Soul adds `spawn_teammate`, the Lead's Soul catalog,
 a visual editor in **Settings → Agent Soul**, durable cold-resume bindings, and an optional
 session-scoped orchestrator doctrine.
 
 > [!IMPORTANT]
-> **Compatibility:** DSH `0.2.3-alpha.3+` (latest), Node.js `>=24.9.0`, and the base
+> **Compatibility:** DSH `0.3.0-alpha.1+` (latest), Node.js `>=24.22.3` (24.x) or `>=26.13.1`, and the base
 > `@deepseek-ai/dsh-base` composition. Keep the shipped `tool-agent-team` row enabled.
 
 ### How it works
@@ -193,8 +193,8 @@ edits. On a 0.3.0-or-earlier installation, the packaged souls and `defaults/orch
 always read-only and those controls do not exist — skip the `bundledEditable` paragraphs in this
 README.
 
-**Working-tree scope (0.6.4).** This README documents the working tree whose manifest is `0.6.4`:
-the DSH `0.2.3-alpha.3` Agent Teams port. The plugin is now a soul-aware layer over the shipped
+**Working-tree scope (0.6.5).** This README documents the working tree whose manifest is `0.6.5`:
+the DSH `0.3.0-alpha.1` Agent Teams port. The plugin is now a soul-aware layer over the shipped
 subagent-based Team tools rather than a replacement for the shipped Team row.
 
 </details>
@@ -203,7 +203,7 @@ subagent-based Team tools rather than a replacement for the shipped Team row.
 
 ### Requirements
 
-- **DSH `0.2.3-alpha.3` or newer** (current latest release). The plugin uses `ctx.subagents.startActivation`,
+- **DSH `0.3.0-alpha.1` or newer** (current latest release). The plugin uses `ctx.subagents.startActivation`,
   `ctx.subagents.rootOf`/`namesOf`/`listDescendants`, and the base `tool-agent-team` row. The
   pre-0.2.2 roster API (`tryMembership`, `spawnTeammate`, `listMembers`) is gone and is not
   supported.
@@ -219,7 +219,7 @@ subagent-based Team tools rather than a replacement for the shipped Team row.
   `connection.authentication` verifier; the GUI child injects both and uses
   `connection.admit({ headers, method, url })` for the exact-route trust fence (the pre-0.2.2
   `requestRejection` method is only a fallback).
-- Node.js **>= 24.9.0**. The plugin has no dependencies and imports only `node:` builtins and
+- Node.js **>= 24.22.3** in the 24.x line, or **>= 26.13.1**. The plugin has no dependencies and imports only `node:` builtins and
   its own relative files.
 
 All six bundled Souls currently inherit the Lead's route, so the bundled catalog needs no
@@ -248,7 +248,7 @@ shipped `tool-agent-team` row enabled. The base row owns `team_task_*` and the s
 this plugin adds `spawn_teammate`, `list_agent_souls`, the Lead catalog, the soul-only guard, and
 one user-invocable slash command per soul. Do not add a `tool-agent-team: disabled` override.
 
-**Agent Teams mode is opt-in in DSH 0.2.2, except under `/orchestrate`.** A new root Session
+**Agent Teams mode is opt-in in DSH 0.3.0, except under `/orchestrate`.** A new root Session
 starts with Team mode off unless the profile sets `agent-team.defaultEnabled: true`. With Team
 mode off, `spawn_teammate` and `list_agent_souls` are hidden, generic `subagent` tools work
 normally, and a soul slash command fails with an actionable "Enable Use Agent Teams" message.
@@ -530,7 +530,7 @@ the diagnostics block; the first invalid field is focused.
 catalog-character budget (`maxPromptChars`, measured against the full rendered catalog), duplicate
 soul names, invalid file count, scan diagnostics, and the **Team tool surface** composition. The
 last one reports when the shipped `tool-agent-team` row is disabled, failed, or absent, because
-DSH 0.2.2 needs that row for `team_task_*` and the base Team policy; it shows the one-line repair
+DSH 0.3.0 needs that row for `team_task_*` and the base Team policy; it shows the one-line repair
 (`manage_agent_souls({ action: "repair_team_tools" })` or removal of the legacy override). An
 enabled row is the healthy state. Bars turn red past the limit; a scan diagnostic that names a file
 opens it in the editor. Health is informative: it does not block saving.
@@ -1274,7 +1274,7 @@ built-in (a config change takes effect after the next Host/bundle reload).
 
 ## Team tools
 
-DSH 0.2.2 registers the base Team tool surface through `tool-agent-team` and
+DSH 0.3.0 registers the base Team tool surface through `tool-agent-team` and
 `tool-subagent-control`. This plugin no longer copies or replaces those tools; it adds only the
 soul-aware delegation gate and catalog:
 
@@ -1284,7 +1284,7 @@ soul-aware delegation gate and catalog:
 | `list_agent_souls` | Team-enabled Lead or active orchestrator | List every valid soul plus diagnostics (including cold-resume admission refusals with `source: "admission:<name>"`); `include_body` returns the full operating contract. | `include_body` (default false). |
 | `manage_agent_souls` | Lead only (Team mode not required) | Manage the same Markdown files as the GUI. Actions: `list`, `get`, `save`, `create`, `delete`, `diagnose` (command registry, Team mode, and base-row status), `repair_team_tools` (re-enable a legacy disabled `tool-agent-team` row), `get_orchestrator`, `save_orchestrator`. | `action`, `file`, `name`, `source`. |
 
-The stock DSH 0.2.2-rc.3 delegation tools are `subagent` (fresh child context; parameters
+The stock DSH 0.3.0 delegation tools are `subagent` (fresh child context; parameters
 `description`, `prompt`, optional `cwd`, `name`, `provider`, `model`, `reasoning_effort`, and
 `agent_preset` when configured) and `subagent_fork` (same shape, child inherits completed turns).
 This plugin does not register either name. They remain the valid path when neither Team nor
@@ -1430,7 +1430,7 @@ They are not shared with other browsers.
 | **The log says member installation was `SKIPPED after an unexpected failure` or `cancelled`** | The error and teammate identity in the warning. Partial soul-surface and Soul registrations were unwound; the host stays alive, but this teammate may be running without its Soul effects. | Re-spawn the teammate. For a cancellation, retrying creation or resume is enough. For an unexpected apply failure, preserve and report the warning line if it recurs. Only a missing/unreadable Soul plan is an intentional creation veto. |
 | **A `subagent` / `subagent_fork` call is denied** | The caller is a Team-enabled Lead, a soul teammate, or an active orchestrator, so the soul-only guard denies the call; the tools may still be visible when the soul inherits all tools. | Use `spawn_teammate` with a valid `agent_type`, or omit it to use the default Soul. Generic children are rejected at creation even if the tools are invoked indirectly. |
 | **A workflow run's `agent()` calls fail inside a Team session** | The `agent/created` fence: provider-owned children under a Team member are vetoed, so the child start fails. | Delegate with `spawn_teammate`; generic child orchestration (workflow children included) does not run inside a Team session. |
-| **`spawn_teammate` and `list_agent_souls` are missing** | Whether Team mode is on in the Session model menu; whether `/orchestrate` is active; whether this package is mounted; `manage_agent_souls({ action: "diagnose" })`. Stock DSH 0.2.2 has no `spawn_teammate` at all; the plugin adds it to a Team-enabled Lead or active orchestrator. | Run `/orchestrate` (it enables Team mode automatically) and retry, or turn on **Use Agent Teams** for non-orchestrator Team work. If you only need ordinary delegation outside both modes, use the stock `subagent` (fresh) or `subagent_fork` (inherited) tool; its child will not run a defined Agent Soul. |
+| **`spawn_teammate` and `list_agent_souls` are missing** | Whether Team mode is on in the Session model menu; whether `/orchestrate` is active; whether this package is mounted; `manage_agent_souls({ action: "diagnose" })`. Stock DSH 0.3.0 has no `spawn_teammate` at all; the plugin adds it to a Team-enabled Lead or active orchestrator. | Run `/orchestrate` (it enables Team mode automatically) and retry, or turn on **Use Agent Teams** for non-orchestrator Team work. If you only need ordinary delegation outside both modes, use the stock `subagent` (fresh) or `subagent_fork` (inherited) tool; its child will not run a defined Agent Soul. |
 | **The health card warns that the base Team row is disabled** | `manage_agent_souls({ action: "diagnose" })` and any legacy `- id: tool-agent-team` `disabled: true` override. The base row owns `team_task_*` and the shared Team policy, not the plugin's spawn tool. | Run `manage_agent_souls({ action: "repair_team_tools" })` or remove the override from the profile patch and reload. Do not disable the base row to "make room" for this plugin. |
 | **Config change has no effect** | The profile still has the old row; the page shows read-only active values. The two `bundledEditable` switches share one state record, and a settled write refreshes the overview and clean editor views. Polling reports **Applied.** only after a read shows the written value; otherwise it reports an unverified result. | Edit the bundle/profile row and reload the bundle; restart if the profile manager keeps the old row. If the switch reports an unverified result, reload the page or reopen the view and inspect the effective flag; that status is not success. |
 | **A teammate or the Lead reports `glob search failed (exit 2) … (os error 2)` on Windows** | The error names an absolute path that does not exist. This is a path problem, not a missing or unsupported tool: `glob` and `grep` run on Windows. | Verify the path first (`Test-Path -LiteralPath '<path>'`), create the scratch directory before searching it, and do not retry the same absent path. A directory a teammate was told to create is unknown until the teammate reports it exists. |
@@ -1458,7 +1458,7 @@ They are not shared with other browsers.
   external subagent backend that does not create a local Agent is outside the local creation fence;
   the caller-side guard remains the enforcement point.
 - **The soul policy is a scoped shadow.** The plugin registers `team:policy` in each Team member's
-  scope, preserving the DSH 0.2.2 task-board guidance and adding the soul-only rule. If a future DSH
+  scope, preserving the DSH 0.3.0 task-board guidance and adding the soul-only rule. If a future DSH
   release changes its base policy text, this plugin's shadow must be updated to stay aligned.
 - **Base Team tools cannot be removed from a soul.** `send_message`, `list_agents`, `wait_agent`,
   `team_task_*`, and `interrupt_agent` (when enabled) are global DSH tools; the plugin keeps them in
@@ -1613,7 +1613,7 @@ The plugin is plain ESM JavaScript with **zero dependencies**, no bare imports, 
 inline-style browser artifact. `node --check` must pass for `index.js`, every `lib/*.js`, and
 `client.js`.
 
-Run the checks from the package project root with Node.js **>= 24.9.0**. The end-to-end harness also
+Run the checks from the package project root with Node.js **>= 24.22.3** in the 24.x line, or **>= 26.13.1**. The end-to-end harness also
 requires an existing DSH source checkout with its workspace dependencies and `tsx` installed; it
 launches the CLI from that checkout. No plugin build or `npm test` is required; use the checks below
 rather than treating either as a verification substitute.
@@ -1727,7 +1727,7 @@ suites** on a disposable `QAS_RUN_ROOT`. Its `summary.json`
 reports `status`, `complete`, `incompleteSuites`, `unexecutedSuites`, `runnerChecks`,
 `adapterAssertions`, suite counts, and per-check rows, so an interrupted run cannot read as a full
 pass; readiness barriers are published atomically and readers retry a partial document. The baseline
-mode is obsolete on DSH 0.2.2 and is rejected by the runner. See
+mode is obsolete on DSH 0.3.0 and is rejected by the runner. See
 [`smoke/README.md`](smoke/README.md).
 
 The isolated Web GUI harness (`node smoke/run-web-gui.mjs`) boots a temporary `dsh web` profile

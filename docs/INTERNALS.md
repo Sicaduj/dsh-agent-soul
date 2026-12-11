@@ -26,7 +26,7 @@ document describes the resulting architecture.
 
 ## What the plugin does
 
-Agent Teams runs on the standard subagent tree: stock DSH 0.2.2 delegates with `subagent` and
+Agent Teams runs on the standard subagent tree: stock DSH 0.3.0 delegates with `subagent` and
 `subagent_fork`, and `spawn_teammate` is a tool this plugin adds for a Team-enabled Lead or an active
 orchestrator. `/orchestrate` enables Team mode itself; while orchestrator mode is on, stock
 delegation is denied and only `spawn_teammate` is a legal child path.
@@ -108,7 +108,7 @@ tool share the document layer, while the command and runtime share the applicati
 | [`lib/model.js`](../lib/model.js) | Resolve a frontmatter `model`/`provider`/`reasoning-effort` into one route | `resolveModelRoute(raw, services)` |
 | [`lib/tool-names.js`](../lib/tool-names.js) | Frozen portable shell-name resolver: `bash` ↔ `pwsh` are two spellings of one model-facing shell tool; only that pair aliases | `SHELL_TOOL_ALIAS_PAIRS`, `shellCounterpart`, `resolveToolName`, `toolNameKnown`, `resolveRestrictableNames` |
 | [`lib/spawn.js`](../lib/spawn.js) | Spawn/command orchestration; default-Soul resolution; model routing; reserved child id; binding write | `commandNameFor`, `nextTeammateName`, `spawnTeamMember`, `describeSouls`, `spawnSoulFromCommand` |
-| [`lib/team.js`](../lib/team.js) | DSH 0.2.2 subagent-tree adapter and Team-mode persistence: role/name/root, descendant listing, direct-child names, Team size, automatic selection writes | `teamMemberOf`, `isTeamEnabled`, `teamModeEnabled`, `setTeamModeEnabled`, `isTeamLead`, `parentAgentOf`, `listTeamMembers`, `directChildNames`, `countTeamMembers` |
+| [`lib/team.js`](../lib/team.js) | DSH 0.3.0 subagent-tree adapter and Team-mode persistence: role/name/root, descendant listing, direct-child names, Team size, automatic selection writes | `teamMemberOf`, `isTeamEnabled`, `teamModeEnabled`, `setTeamModeEnabled`, `isTeamLead`, `parentAgentOf`, `listTeamMembers`, `directChildNames`, `countTeamMembers` |
 | [`lib/team-tools.js`](../lib/team-tools.js) | Base/plugin tool-name sets and the always-kept Team tools | `BASE_TEAM_TOOL_NAMES`, `PLUGIN_TEAM_TOOL_NAMES`, `ALWAYS_KEPT_TOOL_NAMES`, `LEAD_ONLY_TOOL_NAMES`, `GENERIC_SUBAGENT_TOOLS`, `TEAM_TOOL_NAMES` |
 | [`lib/team-row.js`](../lib/team-row.js) | Base `tool-agent-team` row inspection and explicit re-enable through the Plugin Manager | `inspectBaseTeamRow`, `restoreBaseTeamRow` |
 | [`lib/preferences.js`](../lib/preferences.js) | Plugin-owned default-Soul preference document, default resolution, GUI-facing preference block | `PREFERENCES_FILE_NAME`, `BUILTIN_DEFAULT_SOUL`, `preferencesPathOf`, `readPreferences`, `savePreferences`, `resolveDefaultSoul`, `describePreferences`, `createPreferenceStore` |
@@ -267,7 +267,7 @@ Both `spawn_teammate` (Lead tool) and a user-invocable slash command enter throu
    is no fallback to `generalist`); a document or state directory that cannot be read fails the spawn
    with its path. An explicit `agent_type` never reads the preferences document. There is no generic
    fallback.
-3. Validate the soul's tool list against the Lead's visible tool definitions:
+3. Validate the soul's tool list against the Lead's visible tool definitions (`lead.ctx.tools.getAll()` in DSH 0.3.0):
    - Team tools are rejected: they are own-scope and cannot be restricted.
    - A name is accepted when it resolves to a visible tool: an exact registration wins, and the one
      portable exception is the shell pair — a declared `bash`/`pwsh` resolves to the registered
@@ -275,7 +275,7 @@ Both `spawn_teammate` (Lead tool) and a user-invocable slash command enter throu
      accepted on either host. No other name is aliased.
    - Any other name not visible in the current session is rejected before a teammate exists.
    - When the `tools` service is unavailable, the check is skipped; a failure of
-     `tools.definitions(lead)` itself is logged and the check is skipped.
+     `tools.getAll()` itself is logged and the check is skipped.
 4. Resolve `context`: explicit tool argument → soul `context` → `config.defaultContext`; reject
    anything other than `fresh`/`fork`. The Agent Teams provider is `freshProvider`/`forkProvider`.
 5. Resolve the model declaration through `deps.resolveModel`. `undefined` means inherit.
@@ -1084,7 +1084,7 @@ only when a title was captured).
 
 ## Base Team-tool row
 
-DSH 0.2.2 ships the task board and `team:policy` in the base bundle's `tool-agent-team` row.
+DSH 0.3.0 ships the task board and `team:policy` in the base bundle's `tool-agent-team` row.
 This plugin's patch only inserts `agent-soul-team`; it must not disable or replace the base row.
 
 - A profile upgraded from 0.4.x may still carry `- id: tool-agent-team` / `disabled: true`.

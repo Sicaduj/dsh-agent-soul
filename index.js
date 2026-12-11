@@ -1,7 +1,7 @@
 /**
  * Agent Soul for Agent Teams.
  *
- * Adds a soul-aware delegation layer on top of the DSH 0.2.2 Agent Teams rows.
+ * Adds a soul-aware delegation layer on top of the DSH 0.3.0 Agent Teams rows.
  * The shipped `tool-agent-team` row stays enabled and owns the shared task
  * board; this plugin adds `spawn_teammate`, the Lead soul catalog, a scoped
  * policy shadow, and the soul-only guard/fence. A user defines one Markdown
@@ -43,7 +43,7 @@ import { createOrchestratorRuntime, installOrchestratorCommand } from './lib/orc
 import { orchestratorModeDefinition } from './lib/orchestrator-mode.js'
 import { createPreferenceStore } from './lib/preferences.js'
 import { describeSouls, spawnSoulFromCommand, spawnTeamMember } from './lib/spawn.js'
-import { installSoulSurface } from './lib/tools.js'
+import { installSoulSurface, installSoulToolRegistry } from './lib/tools.js'
 
 /** Cordis plugin name. */
 export const name = 'agent-soul-team'
@@ -315,6 +315,11 @@ export async function apply(ctx, rawConfig) {
       return false
     }
   }
+  // The Lead-only soul tools live in one registry included into ctx.tools and
+  // are synced per Agent. DSH 0.3.0 removed the per-registration `when`
+  // condition that used to gate them.
+  const soulTools = installSoulToolRegistry(ctx, deps)
+
   // Soul files change while the Host runs (GUI, agent tool, editor). The
   // reconciler keeps each Live Lead's slash commands in step with the catalog;
   // mutations call `deps.syncSouls()` after their scan.
@@ -325,7 +330,7 @@ export async function apply(ctx, rawConfig) {
   // its name owned by another handler (the built-in `/orchestrate`), so the
   // name-only fallback would falsely report `registered`.
   deps.soulCommandRegistration = (agent) => commandSync.registrationOf(agent)
-  // The base tool-agent-team row owns the task board and policy in DSH 0.2.2.
+  // The base tool-agent-team row owns the task board and policy in DSH 0.3.0.
   // A profile upgraded from the old plugin may still disable it; report that
   // once the Loader has settled instead of silently running a half Team.
   void (async () => {
@@ -526,6 +531,7 @@ export async function apply(ctx, rawConfig) {
         if (stopIfGone()) return
       }
       if (stopIfGone()) return
+      soulTools.sync(agent)
       installed.set(agent, { dispose: disposeRegistrations })
     } catch (error) {
       // No failure path may leave the soul surface or a partially applied soul
@@ -629,6 +635,7 @@ export async function apply(ctx, rawConfig) {
     installing.clear()
     orchestrator.dispose()
     commandSync.dispose()
+    soulTools.dispose()
     catalog.dispose()
     pending.clear()
     void bindings.dispose().catch((error) => {

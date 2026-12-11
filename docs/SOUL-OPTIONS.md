@@ -25,7 +25,7 @@ on (config key `bundledEditable`, with `bundled: true`), the packaged souls open
 instead and carry no badge. The orchestrator tab shows the bundled doctrine until a workspace file
 overrides it.
 
-What the package currently ships (0.6.4): the souls `adversarial-red-team-verifier`, `generalist`,
+What the package currently ships (0.6.5): the souls `adversarial-red-team-verifier`, `generalist`,
 `researcher`, `scribe`, `software-engineer`, and `ui-ux-tester`. All six declare no
 `model`/`provider` override and **inherit the Lead's model** (their catalog line reads
 `model: inherit`). `generalist`, `researcher`, `software-engineer`,
@@ -254,7 +254,7 @@ These summarize a file; they are not editable.
 - **Health** — definition count vs `maxDefinitions`, catalog character usage vs `maxPromptChars`
   (measured on the full catalog so over-budget pressure is visible), duplicate names, invalid
   files, scan diagnostics, and the **Team tool surface** composition. The composition warning
-  appears when the shipped `tool-agent-team` row is disabled, failed, or absent, because DSH 0.2.2
+  appears when the shipped `tool-agent-team` row is disabled, failed, or absent, because DSH 0.3.0
   needs that row for `team_task_*` and the shared Team policy. An enabled row is the healthy state.
   The warning carries the one-line repair: run
   `manage_agent_souls({ action: "repair_team_tools" })` or remove the legacy

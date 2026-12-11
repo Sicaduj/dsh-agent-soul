@@ -2,7 +2,7 @@
 
 Keyless end-to-end and focused verification for the plugin from its own project directory. The
 end-to-end harness boots a real `dsh --profile headless` process from the DSH source checkout with a
-temporary `DSH_HOME`, the DSH 0.2.2 base bundle (which owns the Team task board), and this
+temporary `DSH_HOME`, the DSH 0.3.0 base bundle (which owns the Team task board), and this
 workspace's plugin, then drives it with a scripted LLM adapter (`soul-llm.ts`). The fixtures
 require no credentials or network access by design; the harness does not monitor network syscalls.
 
@@ -42,9 +42,9 @@ cd "$SMOKE_COPY/plugin"
 node smoke/run-smoke.mjs
 ```
 
-The harness runs **65 checks**. It passed **65/65** directly from this working tree on 2026-11-16
-(Windows 11 Pro, Node 24.22.1) and **62/62** on 2026-11-14 (macOS arm64, Node 26.13.0) before the three
-discovery checks were added — dated point-in-time results, not a platform matrix. It asserts,
+The harness runs **65 checks**. It passed **65/65** directly from this working tree on 2026-12-11
+(macOS arm64, Node 26.13.1) against DSH `0.3.0-alpha.1`, and on 2026-11-16 (Windows 11 Pro, Node
+24.22.1) against DSH `0.2.2` — dated point-in-time results, not a platform matrix. It asserts,
 against the real Cordis runtime and real temporary directories rather than mocks:
 
 - the plugin's bundled defaults are workspace-independent: a brand-new workspace with no plugin
@@ -123,7 +123,7 @@ symlink-privilege/GUI-poll environment failures in unrelated modules (9 on this 
 | `smoke/smoke-fixes.test.mjs` | 7 (72 assertions) | isolated packaged-write probes and concurrent-edit preservation, seeded environment canaries and explicit `/orchestrate` command assertion, canonicalized symlink run roots, atomic/tolerant readiness barriers, and honest incomplete/unexecuted-suite reporting |
 | `smoke/windows-discovery-discipline.test.mjs` | 5 | the bundled doctrine keeps the new workspace-preparation and expected-absence rules inside their canonical sections with no diagnostics, a fields/sections save round-trip keeps them there instead of demoting them to extra markdown, every discovery-capable soul carries the same safety block in Hard Rules, and no shipped guidance teaches a POSIX-only shell idiom as portable |
 | `smoke/windows-shell-alias.test.mjs` | 14 | the portable `bash` ↔ `pwsh` shell name through the real modules: exact-match preference and counterpart resolution in `lib/tool-names.js`, request order and dedupe in `resolveRestrictableNames`, spawn validation accepting a counterpart, the apply matrix restricting to the live spelling, the orchestrator enable path resolving instead of skipping, and the GUI catalog/validator advertising `portableAliasOf` and saving either spelling |
-| `smoke/team-runtime.test.mjs` | 17 | DSH 0.2.2 adapter contracts: root/teammate mapping and parent-chain fallback, descendant listing/counts/direct names, name collision and live fallback, Team-mode persistence helpers, soul-policy shadow, `installSoulSurface` gating and guard in Team and orchestrator modes, reserved child-id activation/model routing/pending release, Team-off and activation-failure refusals, active-orchestrator spawn with Team off, strict/optional soul application with always-kept Team tools, the creation fence, and base-row inspect/restore |
+| `smoke/team-runtime.test.mjs` | 18 | DSH 0.3.0 adapter contracts: root/teammate mapping and parent-chain fallback, descendant listing/counts/direct names, name collision and live fallback, Team-mode persistence helpers, soul-policy shadow, `installSoulSurface` sections/guard plus the per-Agent soul tool registry (`spawn_teammate`/`list_agent_souls`) in Team and orchestrator modes, reserved child-id activation/model routing/pending release, Team-off and activation-failure refusals, active-orchestrator spawn with Team off, strict/optional soul application with always-kept Team tools, the creation fence, and base-row inspect/restore |
 
 These suites are static/source-contract and route-level evidence where noted; none renders the
 browser or executes real UI interactions. Assertion tallies can be printed with
@@ -175,7 +175,7 @@ and `os error 5` (an entry inside the target is unreadable). Coverage is split d
 `smoke/remediation-runtime.mjs` is the focused real-runtime harness. It boots fresh headless CLI
 processes with scripted models, and never installs or repairs the real profile. The direct
 `tools.execute` probes resolve a step tool set first, because `spawn_teammate` and
-`list_agent_souls` are conditional registrations in DSH 0.2.2. It primes two real plugin stores in separate processes before concurrently spawning through
+`list_agent_souls` are per-Agent registry entries in DSH 0.3.0. It primes two real plugin stores in separate processes before concurrently spawning through
 a shared absolute bindings file, then uses actual process recreation to check cold resume and
 fail-closed missing-binding behavior. It also invokes `get_orchestrator` through the registered
 tools/results pipeline for bundled, valid-workspace, and invalid-workspace definitions, checks exact
@@ -258,7 +258,7 @@ not passed.
 
 ## Explicitly unrun or outside this evidence
 
-- **Baseline remediation:** unsupported on DSH 0.2.2; the runner rejects it.
+- **Baseline remediation:** unsupported on DSH 0.3.0; the runner rejects it.
 - **Rendered browser behavior:** covered separately by `smoke/run-web-gui.mjs` and Computer Use;
   the focused `node:test` suites remain source/route-contract tests.
 - **Real providers and model quality:** not exercised; scripted fixtures establish no paid-provider,

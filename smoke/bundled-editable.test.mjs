@@ -214,7 +214,8 @@ function fakePluginContext(warnings) {
     subagents: { rootOf: () => undefined, namesOf: () => undefined, listDescendants: async () => [] },
     inject: () => {},
     sessionProjections: { register: async () => ({ dispose() {} }) },
-    on: () => {},
+    tools: { include: () => () => {} },
+    on: () => () => {},
     effect: () => {},
   }
 }

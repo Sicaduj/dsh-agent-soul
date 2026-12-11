@@ -36,23 +36,10 @@ async function invoke(name: string, args: any): Promise<any> {
   const id = ToolCallId(`remediation-${++sequence}`)
   const agent = lead()
   const signal = new AbortController().signal
-  // Conditional registrations (spawn_teammate/list_agent_souls) are admitted
-  // only through a step's resolved tool set. Build one for this direct
-  // invocation so the harness still exercises the real registry/pipeline.
-  let modelSelection
-  try { modelSelection = agent.model.current() } catch { modelSelection = undefined }
-  const toolSet = await runtime.tools.resolve({
-    agent,
-    modelSelection: modelSelection ?? { provider: 'deepseek-official', model: 'deepseek-flash' },
-    signal,
-  })
-  let batch
-  try {
-    batch = await runtime.tools.execute({ agent, toolSet, signal,
-      calls: [{ type: 'tool-call', id, name, arguments: JSON.stringify(args) }] })
-  } finally {
-    toolSet.dispose()
-  }
+  // DSH 0.3.0 removed `tools.resolve()`; `tools.execute()` resolves the Agent's
+  // current entries itself, including the per-Agent soul tool registry.
+  const batch = await runtime.tools.execute({ agent, signal,
+    calls: [{ type: 'tool-call', id, name, arguments: JSON.stringify(args) }] })
   const result = batch.results[0]?.result
   if (!result) throw new Error('tool executor omitted result')
   const outcome = outcomes.get(id)

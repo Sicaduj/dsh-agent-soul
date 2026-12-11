@@ -14,7 +14,7 @@ import { nextTeammateName, spawnTeamMember } from '../lib/spawn.js'
 import { countTeamMembers, directChildNames, listTeamMembers, setTeamModeEnabled, teamMemberOf, teamModeEnabled } from '../lib/team.js'
 import { inspectBaseTeamRow, restoreBaseTeamRow } from '../lib/team-row.js'
 import { ALWAYS_KEPT_TOOL_NAMES } from '../lib/team-tools.js'
-import { installSoulSurface, SOUL_ONLY_DENIAL, soulPolicyText } from '../lib/tools.js'
+import { installSoulSurface, installSoulToolRegistry, SOUL_ONLY_DENIAL, soulPolicyText } from '../lib/tools.js'
 
 /** A root/child pair with the 0.2.2 services this plugin reads. */
 function teamContext({ enabled = true, brokenRootOf = false, brokenNames = false, brokenIsEnabled = false } = {}) {
@@ -154,7 +154,7 @@ test('Team mode helpers read and persist the selection and fail loudly without t
   )
 })
 
-test('installSoulSurface registers the shadow policy, Lead catalog, guard, and only the two plugin tools', () => {
+test('installSoulSurface registers the shadow policy, catalog, and guard, never the Lead tools', () => {
   const sections = []
   const registrations = []
   const guards = []
@@ -183,20 +183,17 @@ test('installSoulSurface registers the shadow policy, Lead catalog, guard, and o
   assert.deepEqual(sections.map(section => section.name), ['team:policy', 'team:agent-souls'])
   assert.match(sections[0].text(), /Delegation is soul-only/)
   assert.equal(sections[1].text(), 'CATALOG')
-  assert.deepEqual(registrations.map(entry => entry.definition.name).sort(), ['list_agent_souls', 'spawn_teammate'])
-  const spawn = registrations.find(entry => entry.definition.name === 'spawn_teammate')
-  assert.equal(spawn.options.when({ agent: root }), true)
+  assert.deepEqual(registrations, [], 'the Lead tools live in the Agent-scoped registry, not the Agent scope')
   assert.equal(guards.length, 1)
   assert.equal(guards[0]({ name: 'subagent' }), SOUL_ONLY_DENIAL)
   assert.equal(guards[0]({ name: 'read' }), undefined)
   dispose()
 
   const disabled = teamContext({ enabled: false })
-  const disabledRegistrations = []
   const disabledSections = []
   const disabledScope = {
     systemPrompt: { section(reg) { disabledSections.push(reg); return () => {} }, getSectionOrder: () => 10 },
-    tools: { register(def, options) { disabledRegistrations.push({ def, options }); return () => {} }, guard() { return () => {} } },
+    tools: { register() { return () => {} }, guard() { return () => {} } },
   }
   const disabledDeps = { ...deps, ctx: disabled.ctx, isSoulTeammate: () => false }
   const disabledDispose = installSoulSurface(disabled.root, disabledScope, {
@@ -204,15 +201,50 @@ test('installSoulSurface registers the shadow policy, Lead catalog, guard, and o
     member: { role: 'lead', name: 'lead', enabled: false, root: disabled.root },
   })
   assert.equal(disabledSections[0].text(), '')
-  assert.equal(disabledRegistrations[0].options.when({ agent: disabled.root }), false)
-  assert.equal(disabledRegistrations[1].options.when({ agent: disabled.root }), false)
   disabledDispose()
+})
+
+test('installSoulToolRegistry offers the Lead tools only in Team or orchestrator mode', () => {
+  const live = teamContext()
+  let registry
+  const ctx = live.ctx
+  ctx.tools = { include(source) { registry = source; return () => {} } }
+  ctx.agents = { list: () => [live.root, live.child], get: id => id === 'child-1' ? live.child : undefined }
+  ctx.on = () => () => {}
+  const deps = {
+    ctx,
+    logger: { warn() {} },
+    isSoulTeammate: () => false,
+    isOrchestratorActive: () => false,
+    spawnTeamMember: async () => {},
+    describeSouls: async () => ({ souls: [], diagnostics: [], roots: [] }),
+  }
+  const handle = installSoulToolRegistry(ctx, deps)
+  assert.deepEqual(registry.getAll(live.root).map(definition => definition.name).sort(), ['list_agent_souls', 'spawn_teammate'])
+  assert.deepEqual(registry.getAll(live.child), [], 'a teammate never sees the Lead tools')
+  assert.equal(registry.get('spawn_teammate', live.child), undefined)
+  assert.equal(registry.get('spawn_teammate', live.root)?.name, 'spawn_teammate')
+  handle.dispose()
+
+  const off = teamContext({ enabled: false })
+  let offRegistry
+  const offCtx = off.ctx
+  offCtx.tools = { include(source) { offRegistry = source; return () => {} } }
+  offCtx.agents = { list: () => [off.root], get: () => undefined }
+  offCtx.on = () => () => {}
+  const offDeps = { ...deps, ctx: offCtx }
+  const offHandle = installSoulToolRegistry(offCtx, offDeps)
+  assert.deepEqual(offRegistry.getAll(off.root), [], 'Team off hides the Lead tools')
+  offDeps.isOrchestratorActive = agent => agent === off.root
+  offHandle.sync(off.root)
+  assert.deepEqual(offRegistry.getAll(off.root).map(definition => definition.name).sort(), ['list_agent_souls', 'spawn_teammate'],
+    'an active orchestrator offers the tools with Team off')
+  offHandle.dispose()
 })
 
 test('an active orchestrator keeps the Soul surface and stock guard when Team is off', () => {
   const { ctx, root } = teamContext({ enabled: false })
   const sections = []
-  const registrations = []
   const guards = []
   const scope = {
     systemPrompt: {
@@ -220,7 +252,6 @@ test('an active orchestrator keeps the Soul surface and stock guard when Team is
       getSectionOrder() { return 10 },
     },
     tools: {
-      register(definition, options) { registrations.push({ definition, options }); return () => {} },
       guard(callback) { guards.push(callback); return () => {} },
     },
   }
@@ -236,9 +267,6 @@ test('an active orchestrator keeps the Soul surface and stock guard when Team is
   const dispose = installSoulSurface(root, scope, { ctx, config: {}, catalog: deps.catalog, deps, member })
   assert.match(sections[0].text(), /Delegation is soul-only/)
   assert.equal(sections[1].text(), 'CATALOG')
-  assert.deepEqual(registrations.map(entry => entry.definition.name).sort(), ['list_agent_souls', 'spawn_teammate'])
-  assert.equal(registrations[0].options.when({ agent: root }), true)
-  assert.equal(registrations[1].options.when({ agent: root }), true)
   assert.equal(guards[0]({ name: 'subagent' }), SOUL_ONLY_DENIAL)
   assert.equal(guards[0]({ name: 'subagent_fork' }), SOUL_ONLY_DENIAL)
   dispose()
@@ -250,7 +278,8 @@ test('spawnTeamMember reserves a child id, routes the model, and records the pen
   const pending = createPendingSpawns()
   const soul = { name: 'probe', description: 'probe soul', persona: 'PERSONA', tools: ['read'], model: 'deepseek-v4-pro', context: 'fresh', sourceLabel: 'workspace' }
   const catalog = { refresh: async () => ({ scannedAt: 0, definitions: [soul], byName: new Map([[soul.name, soul]]), diagnostics: [], dirs: ['/ws/.dsh/agents'] }) }
-  const treeTools = { definitions: () => ['read', 'send_message', 'list_agents'].map(name => ({ name })) }
+  const treeTools = { getAll: () => ['read', 'send_message', 'list_agents'].map(name => ({ name })) }
+  root.ctx = { tools: treeTools }
   ctx.get = name => {
     if (name === 'subagents') return ctx._subagents ?? (ctx._subagents = {
       rootOf: () => root,
@@ -308,10 +337,12 @@ test('spawnTeamMember rejects Team-off, non-Lead, and activation failures withou
     getProvider: () => ({ name: 'spawn' }), resolveMaxDepth: () => 1,
     async startActivation() { throw new Error('provider failed') },
   }
+  enabled.root.ctx = { tools: { getAll: () => [{ name: 'read' }] } }
   enabled.ctx.get = name => {
     if (name === 'subagents') return subagents
     if (name === 'agentTeams') return { isEnabled: () => true }
-    if (name === 'tools') return { definitions: () => [{ name: 'read' }] }
+    if (name === 'tools') return { getAll: () => [{ name: 'read' }] }
+    return undefined
     return undefined
   }
   const soul = { name: 'probe', description: 'probe', persona: 'PERSONA', tools: null, model: undefined, context: 'fresh', sourceLabel: 'workspace' }
@@ -350,7 +381,7 @@ test('applyTeammateSoul keeps the base Team tools in a strict matrix and can ski
     id: 'child-1', session: { header: { cwd: '/ws' } },
     ctx: {
       tools: {
-        definitions: () => live.map(name => ({ name })),
+        getAll: () => live.map(name => ({ name })),
         restrict(request) {
           const allow = [...(request?.allow ?? [])]
           const unknown = allow.filter(name => !live.includes(name))

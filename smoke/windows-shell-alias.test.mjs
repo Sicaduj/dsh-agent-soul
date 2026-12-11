@@ -159,7 +159,7 @@ function spawnHarness({ live, tools }) {
   const { warnings, logger } = warningSink()
   const spawnCalls = []
   const bindingWrites = []
-  const lead = { id: 'lead-1', session: { header: {} } }
+  const lead = { id: 'lead-1', session: { header: {} }, ctx: { tools: { getAll: () => live.map(name => ({ name, description: `${name} probe description` })) } } }
   const soul = {
     name: 'probe',
     description: 'Probe the portable shell alias.',
@@ -190,7 +190,7 @@ function spawnHarness({ live, tools }) {
     resolveModel: async () => undefined,
     ctx: {
       get(service) {
-        if (service === 'tools') return { definitions: () => live.map(name => ({ name, description: `${name} probe description` })) }
+        if (service === 'tools') return { getAll: () => live.map(name => ({ name, description: `${name} probe description` })) }
         if (service === 'subagents') return subagents
         if (service === 'agentTeams') return { isEnabled: () => true }
         return undefined
@@ -275,7 +275,7 @@ function applyHarness({ live, tools }) {
           state.restrictions.push(allow)
           return () => {}
         },
-        definitions() {
+        getAll() {
           return [...known].map(name => ({ name, description: `${name} probe description` }))
         },
       },
@@ -423,7 +423,7 @@ function orchestratorHarness({ root, live }) {
           state.restrictions.push(allow)
           return { dispose() {} }
         },
-        definitions() {
+        getAll() {
           return [...known].map(name => ({ name, description: `${name} probe description` }))
         },
       },
@@ -522,7 +522,7 @@ function guiWorkspace(t, label) {
  * names through a fake Lead and tools service.
  */
 function guiDeps(root, live) {
-  const lead = { id: 'lead-1', session: { header: {} } }
+  const lead = { id: 'lead-1', session: { header: {} }, ctx: { tools: { getAll: () => live.map(name => ({ name, description: `${name} probe description` })) } } }
   const definitions = live.map(name => ({ name, description: `${name} probe description` }))
   const subagents = {
     rootOf: agent => lead,
@@ -533,7 +533,7 @@ function guiDeps(root, live) {
   return {
     ctx: {
       get(service) {
-        if (service === 'tools') return { definitions: () => definitions }
+        if (service === 'tools') return { getAll: () => definitions }
         if (service === 'subagents') return subagents
         if (service === 'agentTeams') return agentTeams
         return undefined

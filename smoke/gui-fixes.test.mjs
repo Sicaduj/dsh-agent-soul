@@ -219,12 +219,12 @@ const SOUL_SECTIONS = Object.freeze({ role: 'Role text for the GUI-02 probe.' })
 
 /** The live catalog with a Lead but no restrictable tools. */
 function emptyLiveCatalog() {
-  return { definitions: () => [] }
+  return { getAll: () => [] }
 }
 
 /** The live catalog advertising exactly one named tool. */
 function liveCatalogWith(name) {
-  return { definitions: () => [{ name, description: 'an advertised tool' }] }
+  return { getAll: () => [{ name, description: 'an advertised tool' }] }
 }
 
 /** Cached client artifact evidence (the file is read and evaluated once). */

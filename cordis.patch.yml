@@ -1,6 +1,6 @@
 # @local/dsh-agent-soul — Agent Teams "Soul" layer.
 #
-# Adds the Agent Soul layer on top of the shipped DSH 0.2.2 Agent Teams rows. The base
+# Adds the Agent Soul layer on top of the shipped DSH 0.3.0 Agent Teams rows. The base
 # `tool-agent-team` row stays enabled and keeps the Team task board/policy; this package adds
 # soul-aware `spawn_teammate` (`agent_type`), `list_agent_souls`, the Lead prompt catalog,
 # a soul-only delegation guard, and one user-invocable slash command per soul.

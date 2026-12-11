@@ -7,7 +7,6 @@ tools:
   - grep
   - read
   - read_image
-  - working_directory
   - skill
 context: fresh
 ---

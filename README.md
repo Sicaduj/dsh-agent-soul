@@ -26,7 +26,7 @@ kind: "package-bundle"
     <a href="#troubleshooting">Troubleshooting</a>
   </p>
 
-  <sub><code>@local/dsh-agent-soul</code> · package version 0.6.6</sub>
+  <sub><code>@local/dsh-agent-soul</code> · package version 0.6.7</sub>
 </div>
 
 ## Overview
@@ -193,7 +193,7 @@ edits. On a 0.3.0-or-earlier installation, the packaged souls and `defaults/orch
 always read-only and those controls do not exist — skip the `bundledEditable` paragraphs in this
 README.
 
-**Working-tree scope (0.6.6).** This README documents the working tree whose manifest is `0.6.6`:
+**Working-tree scope (0.6.7).** This README documents the working tree whose manifest is `0.6.7`:
 the DSH `0.3.0-alpha.1` Agent Teams port. The plugin is now a soul-aware layer over the shipped
 subagent-based Team tools rather than a replacement for the shipped Team row.
 
@@ -1708,6 +1708,9 @@ exact sorted binding lists were:
 | `researcher` | `bash` | `pwsh` | `web_search`, `web_fetch`, `read`, `glob`, `grep`, `skill` | 17 = 7 + 10 Team tools |
 | `scribe` | `bash` | `pwsh` | `read`, `glob`, `grep`, `write`, `edit`, `skill` | 17 = 7 + 10 Team tools |
 | `adversarial-red-team-verifier` | `bash` | `pwsh` | `read`, `glob`, `grep`, `read_image`, `working_directory`, `skill` | 17 = 7 + 10 Team tools |
+
+> DSH 0.3.0 removed the `working_directory` tool, so the bundled verifier matrix no longer declares
+> it (version 0.6.7). The table records the 2026-11-09 observation, not the current declaration.
 
 All three spawns were accepted with empty `member.diagnostics`; every list contained the ten Team
 tools and exactly that soul's declared non-Team tools, with `pwsh` in place of `bash` and no extra

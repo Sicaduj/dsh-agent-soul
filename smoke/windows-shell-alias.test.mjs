@@ -230,15 +230,20 @@ test('spawn validation accepts a bash declaration on a pwsh-only session', async
   assert.deepEqual(harness.warnings, [])
 })
 
-test('spawn validation still rejects unknown, Team, and Lead-only tools', async () => {
+test('spawn validation rejects Team and Lead-only tools but defers unknown names to the matrix', async () => {
+  // DSH 0.3.0 exposes no stable full tool enumeration for a PTC-rooted Lead, so
+  // an unknown name cannot be refused before the child exists. It is recorded
+  // in the durable plan and the apply-time restriction probe warns about it.
   const unknown = spawnHarness({ live: ['pwsh', 'read', 'glob', 'grep'], tools: ['bash', 'invented-tool'] })
-  const unknownError = await rejectionOf(() => spawnProbe(unknown))
-  assert.match(unknownError.message, /soul "probe" has an invalid tools list/)
-  assert.match(unknownError.message, /"invented-tool" is not a tool visible in this session/)
-  assert.match(unknownError.message, /Restrictable tools: glob, grep, pwsh, read/,
-    'the refusal recommends the live catalog, which carries the shell counterpart')
-  assert.equal(unknown.spawnCalls.length, 0, 'an invalid soul never reaches the Team service')
-  assert.equal(unknown.bindingWrites.length, 0)
+  const spawned = await spawnProbe(unknown)
+  assert.equal(unknown.spawnCalls.length, 1, 'an unknown name no longer blocks the spawn')
+  assert.deepEqual(unknown.bindingWrites[0][2].tools, ['bash', 'invented-tool'],
+    'the durable plan keeps the declaration for the apply-time probe')
+  assert.equal(spawned.member.name, 'probe-1')
+
+  const ptc = spawnHarness({ live: ['run_code'], tools: ['bash', 'read'] })
+  await spawnProbe(ptc)
+  assert.equal(ptc.spawnCalls.length, 1, 'a PTC-rooted Lead spawns without listing its program bindings')
 
   const team = spawnHarness({ live: ['pwsh', 'read', 'send_message'], tools: ['send_message'] })
   const teamError = await rejectionOf(() => spawnProbe(team))

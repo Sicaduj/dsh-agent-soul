@@ -184,18 +184,21 @@ See [Run work log](#run-work-log).
 Leave `bundledEditable` out (or set it `false`) to keep the 0.3 read-only behavior. See
 [Configuration](#configuration) for the flag's scope and its risks.
 
-**Release status (2026-11-08 UTC).** This authoring mode and its GUI controls — the **Use default agent
-souls** switch, the Plugins-page **Use Default Agent Souls** page, and in-place editing of the
-packaged catalog and doctrine — are merged to `main` and are part of 0.4.0 (PRs #4–#6, merged
-2026-11-08 UTC). Releases are tagged: `v0.4.0` contains those merges, and GitHub Releases exist for
-`v0.6.0`–`v0.6.2`. This date refers to those merged feature changes, not to subsequent documentation
-edits. On a 0.3.0-or-earlier installation, the packaged souls and `defaults/orchestrator.md` are
-always read-only and those controls do not exist — skip the `bundledEditable` paragraphs in this
-README.
+**Release status (2026-12-11 UTC).** This working tree is released as **`v0.6.7`**: the DSH
+`0.3.0-alpha.1` port plus the tool-surface follow-ups (PRs #27–#29). `v0.6.5` and `v0.6.6` were
+published to `main` without a GitHub release; Releases exist for `v0.4.0`, `v0.6.0`–`v0.6.4`, and
+`v0.6.7`. The **Use default agent souls** switch, the Plugins-page **Use Default Agent Souls** page,
+and in-place editing of the packaged catalog and doctrine were introduced in 0.4.0 (PRs #4–#6,
+2026-11-08 UTC); that date refers to those feature merges, not to later fixes. On an installation
+older than plugin 0.4.0, the packaged souls and `defaults/orchestrator.md` are always read-only and
+those controls do not exist — skip the `bundledEditable` paragraphs in this README.
 
 **Working-tree scope (0.6.7).** This README documents the working tree whose manifest is `0.6.7`:
-the DSH `0.3.0-alpha.1` Agent Teams port. The plugin is now a soul-aware layer over the shipped
-subagent-based Team tools rather than a replacement for the shipped Team row.
+the DSH `0.3.0-alpha.1` Agent Teams port. It includes the 0.3.0 tool-registry migration
+(Agent-scoped `tools.getAll()` and a per-Agent tool registry replacing the removed
+`tools.definitions()` and `register(tool, { when })`), and the verifier soul no longer declares the
+removed `working_directory` tool. The plugin is a soul-aware layer over the shipped subagent-based
+Team tools rather than a replacement for the shipped Team row.
 
 </details>
 
@@ -692,7 +695,7 @@ and preserved by the GUI as extra frontmatter.
 |---|---|---|---|
 | `name` | yes | — | Strict identity. Lower-kebab-case (`^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`), at most 64 characters, unique per catalog. `lead` is reserved for the Team Lead: the parser rejects it with `name: "lead" is reserved for the Team Lead`, so such a file is invalid and excluded from the catalog, every save/create/duplicate path refuses it without writing, and spawn rejects it before any roster or binding change. `leadership`, `lead-review`, and `lead-2` remain valid. |
 | `description` | yes | — | The orchestration trigger. Non-empty, at most 2000 characters, written as one YAML line. Keep it to "what it does + when to use it"; the Lead matches tasks by this text, and the catalog bullet truncates it to 600 characters on one line. |
-| `tools` | no | inherit all | Permission matrix for inherited tools. Omit or `*` = inherit everything; a list (or comma-separated string) = allow exactly those inherited tools; `[]` = hide every inherited tool except the base Team collaboration/task tools, which are always kept. Names are tool names visible in the session, e.g. `read`, `grep`, `bash`, `web_search`. The shell tool is the one portable name: DSH registers it as `bash` on POSIX and `pwsh` on Windows, and a soul may name either spelling — an exact registration wins and the other spelling of the pair resolves to it, so the same list works on both platforms (every other name stays exact). **Do not list Team tools:** `send_message`, `list_agents`, `wait_agent`, `team_task_*`, and `interrupt_agent` (when enabled) are kept automatically; `spawn_teammate`, `list_agent_souls`, and `manage_agent_souls` are Lead-only/scoped and cannot be delegated. The GUI save validator and spawn both reject them. Generic `subagent`/`subagent_fork` are denied to Team members and also rejected in a soul list. |
+| `tools` | no | inherit all | Permission matrix for inherited tools. Omit or `*` = inherit everything; a list (or comma-separated string) = allow exactly those inherited tools; `[]` = hide every inherited tool except the base Team collaboration/task tools, which are always kept. Names are tool names the session offers, e.g. `read`, `grep`, `bash`, `web_search`; a name the session does not offer is skipped with a warning when the matrix is applied. The shell tool is the one portable name: DSH registers it as `bash` on POSIX and `pwsh` on Windows, and a soul may name either spelling — an exact registration wins and the other spelling of the pair resolves to it, so the same list works on both platforms (every other name stays exact). **Do not list Team tools:** `send_message`, `list_agents`, `wait_agent`, `team_task_*`, and `interrupt_agent` (when enabled) are kept automatically; `spawn_teammate`, `list_agent_souls`, and `manage_agent_souls` are Lead-only/scoped and cannot be delegated. The GUI save validator and spawn both reject listing them. Generic `subagent`/`subagent_fork` are denied to Team members and also rejected in a soul list. |
 | `model` | no | inherit Lead | A model id (`deepseek-flash`), a full route (`deepseek-official/deepseek-flash`), or an id resolved against the providers' advertised catalogs. Omitted = inherit the Lead's model. An unresolvable declaration makes the spawn fail; it does not make the file invalid. |
 | `provider` | no | — | Provider route when `model` has no `provider/` prefix. If `model` already has a prefix, a different `provider` is a configuration error. |
 | `reasoning-effort` | no | provider default | A provider/model reasoning effort id. Validated against the model when the LLM catalog advertises efforts; if it cannot be verified, a warning is logged and the route is used. Declare it **together with a model**: a soul carrying only `reasoning-effort` (no model) is refused at GUI save and fails at spawn; unlike the orchestrator definition, where effort-without-model is valid and ignored. |
@@ -744,9 +747,10 @@ model-facing name. An Agent Soul is platform-neutral, so its `tools:` list may n
 The declared spelling is kept in the durable binding (the record stays platform-neutral and the
 resolution happens when the soul is applied), and the teammate permission matrix and the
 orchestrator tool matrix both restrict to the resolved live name — a `bash` declaration on a
-Windows session becomes the `pwsh` tool. Spawn validation accepts a declared shell name whose
-counterpart is live; genuinely unknown names, Team tools, and the Lead-only `manage_agent_souls`
-are still rejected with the same messages.
+Windows session becomes the `pwsh` tool. Spawn validates only the static rules: Team tools, the
+Lead-only tools, and generic subagent tools are rejected. Whether a declared name exists is decided
+when the matrix is applied, because DSH 0.3.0 exposes no stable full tool list for an Agent; an
+unresolved name is logged as a warning and stays out of the matrix.
 
 In the GUI, when a live Lead catalog is available, the tool catalog advertises the missing
 counterpart as a marked portable alias (an extra `{ name, description, portableAliasOf }` entry — see
@@ -836,7 +840,7 @@ live-but-empty catalog rejects every non-Team name; only a missing catalog (no l
 `none`) skips the unknown-tool membership check. The portable shell pair needs no special case: the
 live catalog advertises the counterpart of the session's shell tool as a marked alias entry, so
 both `bash` and `pwsh` are known names on either platform. Spawn remains the authoritative
-validation boundary.
+static-rule boundary; the apply-time probe is the availability boundary.
 
 ## Orchestrator mode
 
@@ -1551,10 +1555,12 @@ They are not shared with other browsers.
 - **Fork context inherits the Lead's completed turns.** The soul's hard rules and tool matrix
   still apply, but the inherited history may mention tools the soul no longer allows; the
   teammate cannot call them.
-- **Soul tool names must be visible in the live session.** The spawn validates the list against
-  the Lead's restrictable catalog; an unknown name fails before a teammate is created. The portable
-  shell pair is the one exception: a declared `bash`/`pwsh` resolves to the registered counterpart
-  (an exact registration wins), and no other name is aliased.
+- **Soul tool names are checked when the matrix is applied.** DSH 0.3.0 exposes no stable full tool
+  list for an Agent (a PTC-rooted Lead reports only `run_code`), so spawn validates the static rules
+  only: Team tools, Lead-only tools, and generic subagent tools are rejected. At apply time each
+  declared name is probed through `restrict({ allow })`; an unresolved name is logged as a warning
+  and stays out of the matrix. The portable shell pair resolves to the registered counterpart (an
+  exact registration wins), and no other name is aliased.
 - **Windows evidence is partial.** Maintainer-run Windows 11 Pro sessions on 2026-11-09 verified
   installation and the spawn/apply shell-alias path: `researcher`, `scribe`, and
   `adversarial-red-team-verifier` spawned from their bundled `bash` declarations, and each child's
@@ -1634,18 +1640,17 @@ node --check index.js
 for f in lib/*.js; do node --check "$f" || exit 1; done
 node --check client.js
 
-# focused module suites (keyless; temporary directories only), 129 tests
+# focused module suites (keyless; temporary directories only), 130 tests
 node --test smoke/*.test.mjs
 
 # end-to-end harness (safe directly; 65 checks)
 node smoke/run-smoke.mjs
 ```
 
-On 2026-11-16, `node --test smoke/*.test.mjs` ran **129 tests**: **120 passed**, and this Windows host
-again reported only the pre-existing symlink-privilege/GUI-poll environment failures in unrelated
-suites (9 on this run), none in a changed or new suite. The new
-`smoke/windows-discovery-discipline.test.mjs` (5 cases) pins the Windows discovery guidance, and
-`smoke/windows-shell-alias.test.mjs` (14 cases) stayed green.
+On 2026-12-11, `node --test smoke/*.test.mjs` ran **130 tests** and **130 passed** on macOS arm64
+(Node 26.13.1) against DSH `0.3.0-alpha.1`. An earlier 2026-11-16 Windows run reported 129 tests
+with 9 pre-existing symlink-privilege/GUI-poll environment failures in unrelated suites; those
+suites are green in the current macOS run.
 End-to-end verification boots a real `dsh --profile headless` process from a DSH source checkout
 with a temporary `DSH_HOME`, a scripted LLM adapter, and this bundle selected through its real
 manifest and `cordis.patch.yml`. It asserts the workspace-independent bundled defaults (an empty
@@ -1670,8 +1675,9 @@ node smoke/run-smoke.mjs
 DSH_CHECKOUT=/path/to/deepseek-harness node smoke/run-smoke.mjs
 ```
 
-The harness runs **65 checks** and passed **65/65** on 2026-11-16 on this Windows host (it passed
-62/62 on 2026-11-14, before the three discovery checks were added) — dated point-in-time results,
+The harness runs **65 checks** and passed **65/65** on 2026-12-11 on macOS arm64 (Node 26.13.1)
+against DSH `0.3.0-alpha.1`; it passed 65/65 on 2026-11-16 on Windows 11 Pro and 62/62 on
+2026-11-14 before the three discovery checks were added — dated point-in-time results,
 re-runnable directly with `node smoke/run-smoke.mjs` — starting with
 a composed fresh profile whose `--dump-config` proves the shipped `tool-agent-team` row stays
 enabled and the plugin adds only `agent-soul-team`. The command-spawned probe soul declares the
@@ -1723,6 +1729,30 @@ tools with zero failures.
 Not covered by the Windows runs: the GUI catalog alias (chips, preview diagnostics, save), the
 orchestrator `tools` matrix, cold-resume binding persistence, and rendered-browser interaction.
 `smoke/run-windows-parity.mjs` remains the repeatable simulated check for the spawn/apply path.
+
+### Live tool-matrix verification (2026-12-11)
+
+On DSH `0.3.0-alpha.1`, a live Web/PTC profile spawned all six bundled souls; each reported
+`Object.keys(tools).sort()` from its own `run_code` program. Observed bindings matched the
+declarations exactly, plus the Team tools every teammate keeps:
+
+| Soul | Observed non-Team bindings | Correctly absent |
+|---|---|---|
+| `researcher` | `bash`, `glob`, `grep`, `read`, `skill`, `web_fetch`, `web_search` | `write`, `edit`, `read_image`, `working_directory` |
+| `scribe` | `bash`, `edit`, `glob`, `grep`, `read`, `skill`, `write` | `web_search`, `web_fetch`, `read_image` |
+| `adversarial-red-team-verifier` | `bash`, `glob`, `grep`, `read`, `read_image`, `skill` | `web_search`, `write`, `edit`, `working_directory` |
+| `generalist`, `software-engineer`, `ui-ux-tester` | full inherited set (49 bindings) | `spawn_teammate` (Lead-only) |
+
+Every child also received `send_message`, `list_agents`, `wait_agent`, and
+`team_task_create/get/list/update`. `spawn_teammate`, `list_agent_souls`, and
+`manage_agent_souls` stayed Lead-only; `interrupt_agent` is absent when the composition does not
+enable it. The CUA bundle registers `cua` own-scope, so it appears in every child and soul matrices
+cannot hide it.
+
+Each child exercised allowed tools for real: `read` and `bash` (researcher), `write`/`read`
+(scribe), `bash` (verifier), and `bash` plus team-task creation/claim/completion and
+`send_message` (generalist). Durable bindings recorded the declared matrices, and the 0.6.7
+verifier binding records exactly `["bash","glob","grep","read","read_image","skill"]`.
 
 The focused remediation runtime is separate from the smoke harness. On 2026-11-13,
 `node smoke/remediation-runtime.mjs --target candidate --only all` passed **179/179** with **2/2

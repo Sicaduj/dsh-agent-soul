@@ -213,7 +213,7 @@ literal.
 | **Create default orchestrator** | Composes a complete six-section definition in the page and writes it immediately, then opens the editor on the saved file: `name: orchestrator`, no model, tools `*`, plan-first on, gate `strict`, 2 retries, pause-on-fatal on, with starter prose in every section. Its values differ from the pre-creation preview and from the omitted-field defaults (see ["Where the default values come from"](#where-the-default-values-come-from)). |
 | **Edit orchestrator** | Opens the dialog described above. |
 | **Save / Revert / close** | Same validation, dirty guard, and dialog behavior as the soul editor. The file is single, so there are no duplicate/delete actions. Ordinary saves do not use the Soul `expectedHash` conflict banner/overwrite flow and are last-write-wins; for external-edit conflicts, the specific guard is a workspace-appearance 400 response when `bundledEditable` packaged editing races a new workspace file. Orchestrator drafts are not restored after a refresh, so save before reloading; a Session-root change no longer replaces a dirty draft. |
-| **Edit while the mode is on** | Safe but not hot-applied. Re-run `/orchestrate` (or reload the Host / re-create the Lead) to apply the new definition. Ordinary failed re-enables attempt rollback and report `previousStateRestored`; queue-failure recovery is best-effort and reports the observed state (reverted, kept, explicit fallback, inactive, or unconfirmed), with `/orchestrate off` as the model-restore retry. The handler tests use an in-memory Agent double, not a full real Host lifecycle. If live/durable state disagrees, retry `/orchestrate off` and inspect the Host log; see [`../README.md`](../README.md#known-limitations). |
+| **Edit while the mode is on** | Safe but not hot-applied. Re-run `/orchestrate` (or reload the Host / re-create the Lead) to apply the new definition. Ordinary failed re-enables attempt rollback and report `previousStateRestored`; queue-failure recovery is best-effort and reports the observed state (reverted, kept, explicit fallback, inactive, or unconfirmed), with `/orchestrate off` as the model-restore retry. The handler tests use an in-memory Agent double, not a full real Host lifecycle. If live/durable state disagrees, retry `/orchestrate off` and inspect the Host log; see [`REFERENCE.md`](REFERENCE.md#known-limitations). |
 | **Bundled default** | When the tab shows the bundled doctrine (no workspace file), **Edit** loads it and **Save** creates a workspace override at the path shown. With `bundledEditable` on there is no **Bundled** badge: the shown path is the packaged file and **Save** rewrites it in place (a workspace file that appears while the dialog is open makes the save fail with a conflict instead of being clobbered). The dialog has no delete action for the packaged asset; delete the workspace file to fall back to the bundled default. |
 
 ---
@@ -313,8 +313,8 @@ These summarize a file; they are not editable.
   Pro session on 2026-11-09 (the three reduced-matrix souls received `pwsh` for their declared
   `bash`, with no warnings), while its GUI and orchestrator paths are covered only by the POSIX
   suites and the simulated inverted-composition probe. Localization covers plugin chrome, not raw
-  Host diagnostics/messages or file content. Baseline remediation needs an archived
-  `QAS_BASELINE_DIR`. See [`../README.md`](../README.md#known-limitations).
+  Host diagnostics/messages or file content. The remediation runner supports only the candidate
+  target. See [known limitations](REFERENCE.md#known-limitations).
 
 ## File mapping cheat sheet
 
@@ -349,5 +349,5 @@ These summarize a file; they are not editable.
 | `/orchestrate <task>` queue failure | A first enable is reverted when possible; a failed model restore stays live and reports `active=true, modelRestored=false` with the durable log folding off and `/orchestrate off` as the retry. An already-active mode reports an exact restore, a previous doctrine on the new route, an explicit fallback, an inactive result, or an unconfirmed result. These paths are best-effort and exercised with an in-memory Agent double, not full real-runtime integration. Retry `/orchestrate off`, inspect the Host log, and verify the effective state before continuing. |
 
 For validation codes and their fixes see
-[`../README.md`](../README.md#validation-and-fixes); for the route/payload contract see
+[`REFERENCE.md`](REFERENCE.md#validation-and-fixes); for the route/payload contract see
 [`GUI-INTERNALS.md`](GUI-INTERNALS.md).

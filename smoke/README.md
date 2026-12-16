@@ -153,7 +153,7 @@ still records `["bash", "read", "grep", "glob"]`. This is the repeatable **simul
 evidence on a POSIX host** — the probe itself does not run Windows, PowerShell, or DSH's real Windows
 shell registration, and it is a development verification harness rather than shipped plugin code.
 (A maintainer-run Windows 11 Pro session on 2026-11-09 independently confirmed the spawn/apply half
-in the real environment; see [`../README.md`](../README.md#development-and-testing).) Prerequisites are the same as the
+in the real environment; see [`../docs/REFERENCE.md`](../docs/REFERENCE.md#development-and-testing).) Prerequisites are the same as the
 main harness (a DSH checkout with `tsx`; no credentials), and it must not run while another headless
 DSH boot is active.
 

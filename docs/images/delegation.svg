@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="308" viewBox="0 0 1200 308" role="img" aria-labelledby="title desc">
+  <title id="title">From task to cited briefing</title>
+  <desc id="desc">The Lead picks the researcher Soul. DSH applies its prompt, tools and model. The researcher returns sources and findings to the Lead.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".35">
+      <stop stop-color="#0d2449"/><stop offset="1" stop-color="#081127"/>
+    </linearGradient>
+    <g id="arrow" fill="none" stroke="#82abdf" stroke-width="3" stroke-linecap="round">
+      <path d="M0 0h145m-10-9 10 9-10 9"/>
+    </g>
+  </defs>
+  <rect width="1200" height="308" rx="22" fill="url(#night)"/>
+  <use href="#arrow" x="223" y="92"/><use href="#arrow" x="523" y="92"/><use href="#arrow" x="823" y="92"/>
+  <g stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#6beadf">
+      <circle cx="150" cy="92" r="52" fill="#113b50" stroke-width="2"/>
+      <path d="M125 73h50v33h-26l-13 12v-12h-11ZM137 85h26m-26 10h15"/>
+    </g>
+    <g stroke="#90bcff">
+      <circle cx="450" cy="92" r="52" fill="#18356a" stroke-width="2"/>
+      <path d="M429 66h29l12 12v40h-41Zm29 0v12h12m-30 10h18m-18 10h18m-18 10h9"/>
+    </g>
+    <g stroke="#c4acff">
+      <circle cx="750" cy="92" r="52" fill="#282957" stroke-width="2"/>
+      <path d="M726 76h48m-48 16h48m-48 16h48"/>
+      <g fill="#282957"><circle cx="740" cy="76" r="5"/><circle cx="762" cy="92" r="5"/><circle cx="746" cy="108" r="5"/></g>
+    </g>
+    <g stroke="#ffc17e">
+      <circle cx="1050" cy="92" r="52" fill="#392c33" stroke-width="2"/>
+      <circle cx="1045" cy="87" r="19"/><path d="m1059 101 16 16m-39-30 7 7 12-14"/>
+    </g>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <g font-size="30" font-weight="bold" fill="#fff">
+      <text x="150" y="190">Ask the Lead</text><text x="450" y="190">Select a Soul</text>
+      <text x="750" y="190">Start teammate</text><text x="1050" y="190">Report back</text>
+    </g>
+    <g font-size="24" fill="#c5d8f8">
+      <text x="150" y="232">What changed in<tspan x="150" dy="30">the latest release?</tspan></text>
+      <text x="450" y="232">The Lead picks<tspan x="450" dy="30" fill="#90bcff" font-family="monospace">researcher.md</tspan></text>
+      <text x="750" y="232">DSH applies the role,<tspan x="750" dy="30">tools and model.</tspan></text>
+      <text x="1050" y="232">The researcher sends<tspan x="1050" dy="30">findings and sources.</tspan></text>
+    </g>
+  </g>
+</svg>

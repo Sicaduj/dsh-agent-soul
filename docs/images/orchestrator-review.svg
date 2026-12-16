@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="424" viewBox="0 0 1200 424" role="img" aria-labelledby="title desc">
+  <title id="title">How the Lead coordinates a fix and independent review</title>
+  <desc id="desc">The Lead defines success. An engineer returns a tested patch. A verifier checks that version independently. The Lead checks passing work, sends revisions back to the engineer or pauses blocked work.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".35">
+      <stop stop-color="#0d2449"/><stop offset="1" stop-color="#081127"/>
+    </linearGradient>
+    <g id="arrow" stroke="#8db2ec" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M0 0h158m-10-9 10 9-10 9"/>
+    </g>
+  </defs>
+  <rect width="1200" height="424" rx="22" fill="url(#night)"/>
+  <use href="#arrow" x="221" y="90"/><use href="#arrow" x="521" y="90"/><use href="#arrow" x="821" y="90"/>
+  <g stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <g stroke="#6beadf">
+      <circle cx="150" cy="90" r="49" fill="#113b50" stroke-width="2"/>
+      <path d="m129 78 6 6 10-12m7 7h18m-41 22 6 6 10-12m7 7h18"/>
+    </g>
+    <g stroke="#90bcff">
+      <circle cx="450" cy="90" r="49" fill="#18356a" stroke-width="2"/>
+      <path d="m437 78-13 12 13 12m26-24 13 12-13 12m-8-31-10 38"/>
+    </g>
+    <g stroke="#c4acff">
+      <circle cx="750" cy="90" r="49" fill="#282957" stroke-width="2"/>
+      <circle cx="745" cy="85" r="18"/><path d="m758 98 16 16m-38-29 7 7 12-14"/>
+    </g>
+    <g stroke="#6beadf">
+      <circle cx="1050" cy="90" r="49" fill="#113b50" stroke-width="2"/>
+      <path d="m1028 90 15 16 29-33"/>
+    </g>
+    <path d="M1050 272v34H450v-34" stroke="#ffc17e" stroke-width="3" stroke-dasharray="8 8"/>
+    <path d="m439 283 11-12 11 12" stroke="#ffc17e" stroke-width="3"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <g font-size="30" font-weight="bold" fill="#fff">
+      <text x="150" y="183">Lead</text><text x="450" y="183">Engineer</text>
+      <text x="750" y="183">Verifier</text><text x="1050" y="183">Lead</text>
+    </g>
+    <g font-size="24" fill="#c5d8f8">
+      <text x="150" y="223">Define what the fix<tspan x="150" dy="29">must achieve.</tspan></text>
+      <text x="450" y="223">Return the patch<tspan x="450" dy="29">and test results.</tspan></text>
+      <text x="750" y="223">Check that version<tspan x="750" dy="29">independently.</tspan></text>
+      <text x="1050" y="223">Weigh the evidence<tspan x="1050" dy="29">and decide.</tspan></text>
+    </g>
+    <rect x="555" y="281" width="390" height="48" rx="24" fill="#382c32" stroke="#ffc17e"/>
+    <text x="750" y="313" font-size="23" fill="#ffc17e" font-weight="bold">REVISE · Fix and review again</text>
+    <path d="M60 347h1080" stroke="#325074"/>
+    <text x="313" y="393" font-size="24" fill="#dbe8ff"><tspan fill="#6beadf" font-weight="bold">PASS</tspan> · Run final integration checks</text>
+    <text x="889" y="393" font-size="24" fill="#dbe8ff"><tspan fill="#ffa8a8" font-weight="bold">BLOCKED</tspan> · Pause dependent work</text>
+  </g>
+</svg>

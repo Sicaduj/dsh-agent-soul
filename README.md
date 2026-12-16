@@ -13,7 +13,7 @@ kind: "package-bundle"
 
   <p>
     <a href="https://github.com/Sicaduj/dsh-agent-soul/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Sicaduj/dsh-agent-soul?display_name=tag&amp;sort=semver&amp;color=2563eb" /></a>
-    <img alt="DSH 0.3.0-alpha.1 or newer" src="https://img.shields.io/badge/DSH-0.3.0--alpha.1%2B-145af3" />
+    <img alt="DSH 0.3.0-rc.2 or newer" src="https://img.shields.io/badge/DSH-0.3.0--rc.2%2B-145af3" />
     <img alt="Node.js 24.22 or newer" src="https://img.shields.io/badge/Node.js-%3E%3D24.22.3-339933?logo=nodedotjs&amp;logoColor=white" />
   </p>
 
@@ -52,8 +52,9 @@ a visual editor in **Settings → Agent Soul**, durable cold-resume bindings, an
 session-scoped orchestrator doctrine.
 
 > [!IMPORTANT]
-> **Compatibility:** DSH `0.3.0-alpha.1+` (latest), Node.js `>=24.22.3` (24.x) or `>=26.13.1`, and the base
-> `@deepseek-ai/dsh-base` composition. Keep the shipped `tool-agent-team` row enabled.
+> **Compatibility:** DSH `0.3.0-rc.2+` — fully compatible with the DSH `0.3.0-rc.2` changes —
+> Node.js `>=24.22.3` (24.x) or `>=26.13.1`, and the base `@deepseek-ai/dsh-base` composition.
+> Keep the shipped `tool-agent-team` row enabled.
 
 ### How it works
 
@@ -200,13 +201,20 @@ the DSH `0.3.0-alpha.1` Agent Teams port. It includes the 0.3.0 tool-registry mi
 removed `working_directory` tool. The plugin is a soul-aware layer over the shipped subagent-based
 Team tools rather than a replacement for the shipped Team row.
 
+**DSH `0.3.0-rc.2` compatibility (2026-12-15).** Verified fully compatible with DSH `0.3.0-rc.2`.
+The 0.3.0-rc.1 and 0.3.0-rc.2 upgrade guides cover Computer use, the pi-ai model catalog and image
+dimensions, and test-only `AgentRegistry.register()`; Agent Soul uses none of those surfaces and
+needs no migration. End-to-end smoke passed **65/65** on Windows 11 Pro (Node 26.13.1), and the
+focused suites passed **121/130** with only the 9 documented Windows symlink/GUI-poll environment
+failures.
+
 </details>
 
 ## Requirements and install
 
 ### Requirements
 
-- **DSH `0.3.0-alpha.1` or newer** (current latest release). The plugin uses `ctx.subagents.startActivation`,
+- **DSH `0.3.0-rc.2` or newer** (verified compatibility; `engines.dsh` is `^0.3.0-rc.2`). The plugin uses `ctx.subagents.startActivation`,
   `ctx.subagents.rootOf`/`namesOf`/`listDescendants`, and the base `tool-agent-team` row. The
   pre-0.2.2 roster API (`tryMembership`, `spawnTeammate`, `listMembers`) is gone and is not
   supported.
@@ -1647,10 +1655,11 @@ node --test smoke/*.test.mjs
 node smoke/run-smoke.mjs
 ```
 
-On 2026-12-11, `node --test smoke/*.test.mjs` ran **130 tests** and **130 passed** on macOS arm64
-(Node 26.13.1) against DSH `0.3.0-alpha.1`. An earlier 2026-11-16 Windows run reported 129 tests
-with 9 pre-existing symlink-privilege/GUI-poll environment failures in unrelated suites; those
-suites are green in the current macOS run.
+On 2026-12-15, `node --test smoke/*.test.mjs` ran **130 tests** and **121 passed** on Windows 11 Pro
+(Node 26.13.1) against DSH `0.3.0-rc.2`; the 9 failures are the pre-existing symlink-privilege/GUI-poll
+environment failures in unrelated suites. On 2026-12-11, the same suite ran **130 tests** and
+**130 passed** on macOS arm64 (Node 26.13.1) against DSH `0.3.0-alpha.1`. An earlier 2026-11-16
+Windows run reported 129 tests with the same 9 environment failures.
 End-to-end verification boots a real `dsh --profile headless` process from a DSH source checkout
 with a temporary `DSH_HOME`, a scripted LLM adapter, and this bundle selected through its real
 manifest and `cordis.patch.yml`. It asserts the workspace-independent bundled defaults (an empty
@@ -1675,9 +1684,10 @@ node smoke/run-smoke.mjs
 DSH_CHECKOUT=/path/to/deepseek-harness node smoke/run-smoke.mjs
 ```
 
-The harness runs **65 checks** and passed **65/65** on 2026-12-11 on macOS arm64 (Node 26.13.1)
-against DSH `0.3.0-alpha.1`; it passed 65/65 on 2026-11-16 on Windows 11 Pro and 62/62 on
-2026-11-14 before the three discovery checks were added — dated point-in-time results,
+The harness runs **65 checks** and passed **65/65** on 2026-12-15 on Windows 11 Pro (Node 26.13.1)
+against DSH `0.3.0-rc.2`; it also passed **65/65** on 2026-12-11 on macOS arm64 (Node 26.13.1)
+against DSH `0.3.0-alpha.1`, 65/65 on 2026-11-16 on Windows 11 Pro, and 62/62 on 2026-11-14
+before the three discovery checks were added — dated point-in-time results,
 re-runnable directly with `node smoke/run-smoke.mjs` — starting with
 a composed fresh profile whose `--dump-config` proves the shipped `tool-agent-team` row stays
 enabled and the plugin adds only `agent-soul-team`. The command-spawned probe soul declares the

@@ -42,9 +42,10 @@ cd "$SMOKE_COPY/plugin"
 node smoke/run-smoke.mjs
 ```
 
-The harness runs **65 checks**. It passed **65/65** directly from this working tree on 2026-12-11
-(macOS arm64, Node 26.13.1) against DSH `0.3.0-alpha.1`, and on 2026-11-16 (Windows 11 Pro, Node
-24.22.1) against DSH `0.2.2` — dated point-in-time results, not a platform matrix. It asserts,
+The harness runs **65 checks**. It passed **65/65** directly from this working tree on 2026-12-15
+(Windows 11 Pro, Node 26.13.1) against DSH `0.3.0-rc.2`, on 2026-12-11 (macOS arm64, Node 26.13.1)
+against DSH `0.3.0-alpha.1`, and on 2026-11-16 (Windows 11 Pro, Node 24.22.1) against DSH `0.2.2` —
+dated point-in-time results, not a platform matrix. It asserts,
 against the real Cordis runtime and real temporary directories rather than mocks:
 
 - the plugin's bundled defaults are workspace-independent: a brand-new workspace with no plugin
@@ -215,6 +216,10 @@ The runner now rejects any target other than `candidate` with a clear message. U
 pre-0.2.2 checkout only with its matching DSH version, outside this port's verification scope.
 
 ## Current aggregate results
+
+On 2026-12-15 against DSH `0.3.0-rc.2` on Windows 11 Pro (Node 26.13.1), the focused suites ran
+**130 tests** with **121 passed** (the 9 failures are the pre-existing symlink-privilege/GUI-poll
+environment failures above), and the direct-tree smoke harness passed **65/65**.
 
 On 2026-11-16 the focused suites ran **129 tests**: **120 passed**, and this Windows host again
 reported only the pre-existing symlink-privilege/GUI-poll environment failures in unrelated suites

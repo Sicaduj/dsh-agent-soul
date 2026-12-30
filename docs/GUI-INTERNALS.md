@@ -155,7 +155,7 @@ part of 0.4.0 (see "Release status (2026-11-08 UTC)"). Each is registered on
 `ctx.webServer.register({ kind: 'exact', path, handler })` with the absolute paths below.
 Every handler first consults the composition's trust fence and answers 401/403/503 when it rejects.
 DSH 0.3.0 exposes `connection.admit({ headers, method, url })`; the GUI child context must also
-inject the nested `connection.authentication` verifier that `admit` reads:
+inject the associated `connection:authentication` verifier (service key uses `:`; JavaScript property access `connection.authentication` stays dotted) that `admit` reads:
 
 ```js
 const admission = ctx.connection.admit({ headers: req.headers, method: req.method, url: req.url })

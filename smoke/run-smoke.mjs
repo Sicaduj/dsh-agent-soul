@@ -2,8 +2,9 @@
 /**
  * Keyless end-to-end smoke run for the Agent Soul bundle.
  *
- * It boots a real `dsh --profile headless` run in a temporary DSH_HOME with the
- * Agent Teams bundle plus this workspace's plugin, using a scripted LLM adapter
+ * It boots real `dsh --profile headless` runs (default PTC root and native root)
+ * in a temporary DSH_HOME with the Agent Teams bundle plus this workspace's plugin,
+ * using a scripted LLM adapter
  * (`soul-llm.ts`). The Lead spawns a soul teammate; the adapter records
  * the teammate's real system prompt, tool list, and routed model, then the run
  * exits. The runner asserts on those observations, on the durable binding
@@ -546,10 +547,7 @@ async function main() {
     }
   }
   const canaries = seedEnvironmentCanaries()
-  const root = await mkdtemp(join(tmpdir(), 'dsh-soul-smoke-'))
-  const home = join(root, '.dsh')
-  const observationsPath = join(root, 'observations.jsonl')
-  const bindingsPath = join(root, '.dsh', 'agent-soul', 'bindings.json')
+  const baseRoot = await mkdtemp(join(tmpdir(), 'dsh-soul-smoke-'))
   try {
     check(
       'smoke canaries are seeded in the runner environment',
@@ -557,18 +555,10 @@ async function main() {
         && process.env.HTTPS_PROXY === canaries.markers.proxy
         && String(process.env.NODE_OPTIONS ?? '').includes(canaries.markers.loader),
     )
-    await writeSoul(root)
-    await writeCommandSoul(root)
-    await writeProfile(home)
-    // The probe teammate lists this existing directory with the real `glob`
-    // tool, so the run proves discovery works on the host running the suite.
-    const globProbeDir = join(root, 'glob-probe')
-    await mkdir(globProbeDir, { recursive: true })
-    await writeFile(join(globProbeDir, 'probe.txt'), 'glob probe target\n', 'utf8')
 
     // Bundled defaults are workspace-independent: a brand-new workspace with no
     // plugin files at all must already see the shipped catalog and doctrine.
-    const emptyWorkspace = join(root, 'empty-workspace')
+    const emptyWorkspace = join(baseRoot, 'empty-workspace')
     await mkdir(emptyWorkspace, { recursive: true })
     const looseConfig = { dirs: ['.dsh/agents'], bindingsFile: '.dsh/agent-soul/bindings.json', bundled: true }
     const looseCatalog = createCatalog({ dirs: looseConfig.dirs, bundled: true })
@@ -594,165 +584,189 @@ async function main() {
 
     // Filesystem safety of the document layer runs entirely against a run-owned
     // package copy; the real packaged source is snapshot-only and never restored.
-    const safety = await probeBundledDocumentSafety({ root })
+    const safety = await probeBundledDocumentSafety({ root: baseRoot })
     console.log(
       `packaged soul safety: isolated=${safety.isolatedPackage} real=${safety.realBundledFile} `
       + `sha256=${safety.realAfter.hash} concurrentExternalEdit=${safety.concurrentExternalEdit}`,
     )
 
-    // DSH 0.2.2 owns the Team task board. The plugin patch must leave the
-    // shipped tool-agent-team row enabled and add only the soul surface.
-    console.log(`checking the composed profile in ${root}`)
-    const dump = await runCli(home, root, ['--profile', 'headless', '--dump-config'])
-    check('composed fresh profile dump exits 0', dump.exitCode === 0, dump.stderr.slice(0, 400))
-    const baseRowAt = dump.stdout.indexOf('- id: tool-agent-team')
-    const baseRowWindow = baseRowAt < 0 ? '' : dump.stdout.slice(baseRowAt, baseRowAt + 160)
-    check(
-      'the shipped Team tool row stays enabled',
-      baseRowWindow.includes("name: '@deepseek-ai/dsh-tool-agent-team'")
-        && !baseRowWindow.includes('disabled: true'),
-      baseRowWindow,
-    )
-    check(
-      'the scripted profile starts with Team mode off',
-      /- id: agent-team[\s\S]{0,200}?defaultEnabled: false/.test(dump.stdout),
-      dump.stdout.slice(0, 400),
-    )
-    check('fresh profile mounts the soul-aware Team row', /^- id: agent-soul-team$/m.test(dump.stdout))
-    check(
-      'fresh profile composes exactly one tool-agent-team row',
-      (dump.stdout.match(/- id: tool-agent-team\b/g) ?? []).length === 1,
-      String((dump.stdout.match(/- id: tool-agent-team\b/g) ?? []).length),
-    )
+    // DSH 0.4.1 defaults headless to the PTC root (run_code); native.patch.yml
+    // selects the native root. Exercise both so soul matrices and soul-only
+    // delegation are proven under each tool presentation.
+    const nativePatch = join(checkout, 'apps/cli/config/examples/native.patch.yml')
+    for (const runtime of [
+      { mode: 'ptc', extraArgs: [] },
+      { mode: 'native', extraArgs: ['--patch', nativePatch] },
+    ]) {
+      const root = join(baseRoot, runtime.mode)
+      const home = join(root, '.dsh')
+      const observationsPath = join(root, 'observations.jsonl')
+      const bindingsPath = join(root, '.dsh', 'agent-soul', 'bindings.json')
+      await mkdir(root, { recursive: true })
+      await writeSoul(root)
+      await writeCommandSoul(root)
+      await writeProfile(home)
+      const globProbeDir = join(root, 'glob-probe')
+      await mkdir(globProbeDir, { recursive: true })
+      await writeFile(join(globProbeDir, 'probe.txt'), 'glob probe target\n', 'utf8')
+      const modeCheck = (name, condition, detail = '') => check(`[${runtime.mode}] ${name}`, condition, detail)
 
-    console.log(`booting dsh in ${root}`)
-    const child = spawn(process.execPath, [
-      '--import', tsxLoaderUrl(),
-      cliBin,
-      '--profile', 'headless',
-      'SOUL_SMOKE: spawn the probe soul teammate and wait for its report.',
-    ], {
-      cwd: root,
-      env: childEnvironment(home, observationsPath, globProbeDir),
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    let stdout = ''
-    let stderr = ''
-    child.stdout.setEncoding('utf8')
-    child.stderr.setEncoding('utf8')
-    child.stdout.on('data', (chunk) => { stdout += chunk })
-    child.stderr.on('data', (chunk) => { stderr += chunk })
-    const timeout = setTimeout(() => child.kill('SIGKILL'), 240_000)
-    const exitCode = await new Promise(resolveExit => child.on('close', code => resolveExit(code)))
-    clearTimeout(timeout)
-    const output = `${stdout}\n${stderr}`
-    transcript.stdout = stdout
-    transcript.stderr = stderr
-    if (exitCode !== 0 || !stdout.includes('SOUL_SMOKE_OK')) {
-      console.error('--- dsh stdout ---\n' + stdout)
-      console.error('--- dsh stderr ---\n' + stderr)
+      // The base Team bundle owns the task board; the plugin patch leaves the
+      // shipped tool-agent-team row enabled and adds only the soul surface.
+      console.log(`checking the composed profile (${runtime.mode}) in ${root}`)
+      const dump = await runCli(home, root, ['--profile', 'headless', ...runtime.extraArgs, '--dump-config'])
+      modeCheck('composed fresh profile dump exits 0', dump.exitCode === 0, dump.stderr.slice(0, 400))
+      const baseRowAt = dump.stdout.indexOf('- id: tool-agent-team')
+      const baseRowWindow = baseRowAt < 0 ? '' : dump.stdout.slice(baseRowAt, baseRowAt + 160)
+      modeCheck(
+        'the shipped Team tool row stays enabled',
+        baseRowWindow.includes("name: '@deepseek-ai/dsh-tool-agent-team'")
+          && !baseRowWindow.includes('disabled: true'),
+        baseRowWindow,
+      )
+      modeCheck(
+        'the scripted profile starts with Team mode off',
+        /- id: agent-team[\s\S]{0,200}?defaultEnabled: false/.test(dump.stdout),
+        dump.stdout.slice(0, 400),
+      )
+      modeCheck('fresh profile mounts the soul-aware Team row', /^- id: agent-soul-team$/m.test(dump.stdout))
+      modeCheck(
+        'fresh profile composes exactly one tool-agent-team row',
+        (dump.stdout.match(/- id: tool-agent-team\b/g) ?? []).length === 1,
+        String((dump.stdout.match(/- id: tool-agent-team\b/g) ?? []).length),
+      )
+
+      console.log(`booting dsh (${runtime.mode}) in ${root}`)
+      const child = spawn(process.execPath, [
+        '--import', tsxLoaderUrl(),
+        cliBin,
+        '--profile', 'headless',
+        ...runtime.extraArgs,
+        'SOUL_SMOKE: spawn the probe soul teammate and wait for its report.',
+      ], {
+        cwd: root,
+        env: childEnvironment(home, observationsPath, globProbeDir),
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+      let stdout = ''
+      let stderr = ''
+      child.stdout.setEncoding('utf8')
+      child.stderr.setEncoding('utf8')
+      child.stdout.on('data', (chunk) => { stdout += chunk })
+      child.stderr.on('data', (chunk) => { stderr += chunk })
+      const timeout = setTimeout(() => child.kill('SIGKILL'), 240_000)
+      const exitCode = await new Promise(resolveExit => child.on('close', code => resolveExit(code)))
+      clearTimeout(timeout)
+      const output = `${stdout}\n${stderr}`
+      transcript.stdout = stdout
+      transcript.stderr = stderr
+      if (exitCode !== 0 || !stdout.includes('SOUL_SMOKE_OK')) {
+        console.error('--- dsh stdout ---\n' + stdout)
+        console.error('--- dsh stderr ---\n' + stderr)
+      }
+      modeCheck('dsh run exits 0', exitCode === 0, `exit ${exitCode}`)
+      modeCheck('Lead final output contains SOUL_SMOKE_OK', stdout.includes('SOUL_SMOKE_OK'), output.slice(0, 300))
+
+      const observations = await readObservations(observationsPath)
+      const bootstrap = observations.find(entry => entry.kind === 'orchestrate-bootstrap')
+      modeCheck('the scripted bootstrap found /orchestrate', bootstrap?.commandFound === true)
+      modeCheck('the scripted bootstrap activated /orchestrate', bootstrap?.result?.kind === 'success', JSON.stringify(bootstrap ?? null))
+      modeCheck('the scripted bootstrap enabled Agent Teams', bootstrap?.teamEnabled === true)
+      const lead = observations.findLast(entry => entry.kind === 'lead')
+      const teammate = observations.find(entry => entry.kind === 'teammate')
+      modeCheck('Lead ran under the expected tool root', lead?.ptc === (runtime.mode === 'ptc'), `ptc=${lead?.ptc}`)
+      modeCheck('Lead prompt carries the soul catalog', lead?.catalogInPrompt === true)
+      modeCheck('Lead prompt carries the soul-only policy', lead?.soulPolicyInPrompt === true)
+      modeCheck('base Team policy generic-subagent advice is shadowed', lead?.baseSubagentAdviceInPrompt === false)
+      modeCheck(
+        'the Lead prompt carries the workspace-preparation and expected-absence rules',
+        lead?.discoveryRuleInPrompt === true,
+      )
+      modeCheck('the active orchestrator guard denies stock subagent delegation', lead?.soulOnlyDenialObserved === true)
+      modeCheck('spawn_teammate schema exposes agent_type', lead?.spawnHasAgentType === true)
+      modeCheck('list_agent_souls is registered', lead?.hasListSouls === true)
+      const leadTools = Array.isArray(lead?.toolNames) ? lead.toolNames : []
+      modeCheck(
+        'Lead keeps the base Team task and control tools',
+        ['team_task_create', 'team_task_list', 'team_task_get', 'team_task_update', 'send_message', 'list_agents', 'wait_agent']
+          .every(name => leadTools.includes(name)),
+        JSON.stringify(leadTools),
+      )
+      modeCheck(
+        'Lead has the base Team tools plus the plugin tools',
+        new Set(leadTools).size === leadTools.length
+          && leadTools.includes('spawn_teammate')
+          && leadTools.includes('list_agent_souls')
+          && leadTools.includes('manage_agent_souls'),
+        JSON.stringify(leadTools),
+      )
+      modeCheck('child environment excludes inherited credentials, proxies, and loader flags', lead?.environmentScrubbed === true)
+      modeCheck('child environment drops the seeded credential canary', lead?.envScrub?.credentialCanaryAbsent === true)
+      modeCheck('child environment drops the seeded proxy canary', lead?.envScrub?.proxyCanaryAbsent === true)
+      modeCheck('child environment drops the seeded loader canary', lead?.envScrub?.loaderCanaryAbsent === true)
+      modeCheck('child environment carries no usable provider credential', lead?.envScrub?.providerKeyEmpty === true)
+      modeCheck('teammate system prompt carries the soul persona', teammate?.personaOk === true)
+      modeCheck('soul body marker reached the teammate prompt', teammate?.markerOk === true)
+      const expectedProbeTools = expectedSoulTools('read', 'grep', 'glob')
+      modeCheck(
+        'teammate tool matrix is enforced',
+        JSON.stringify([...(teammate?.tools ?? [])].sort()) === JSON.stringify(expectedProbeTools),
+        JSON.stringify(teammate?.tools),
+      )
+      modeCheck('teammate model is routed', teammate?.modelOk === true, String(teammate?.model))
+      const globProbe = observations.find(entry => entry.kind === 'teammate-glob')
+      modeCheck(
+        'soul teammate invokes the real glob tool on this host',
+        globProbe?.ok === true,
+        String(globProbe?.sample ?? globProbe?.error ?? 'no glob observation'),
+      )
+      modeCheck(
+        'the glob probe listed the seeded file',
+        String(globProbe?.sample ?? '').includes('probe.txt'),
+        String(globProbe?.sample ?? ''),
+      )
+
+      const command = observations.find(entry => entry.kind === 'command')
+      checkCommandSurface(command, modeCheck)
+      const commandTeammate = observations.find(entry => entry.kind === 'teammate-command')
+      modeCheck('command-spawned teammate gets its persona', commandTeammate?.personaOk === true)
+      modeCheck('command-spawned teammate gets its body marker', commandTeammate?.markerOk === true)
+      const expectedCommandTools = expectedSoulTools(LIVE_SHELL_TOOL, 'read')
+      modeCheck('command-spawned teammate tool matrix is enforced', JSON.stringify([...(commandTeammate?.tools ?? [])].sort()) === JSON.stringify(expectedCommandTools), JSON.stringify(commandTeammate?.tools))
+      modeCheck(
+        `command-spawned teammate inherits the live ${LIVE_SHELL_TOOL} shell tool`,
+        (commandTeammate?.tools ?? []).includes(LIVE_SHELL_TOOL),
+        JSON.stringify(commandTeammate?.tools),
+      )
+      modeCheck(
+        `command-spawned teammate never advertises the absent ${DECLARED_SHELL_TOOL} spelling`,
+        !(commandTeammate?.tools ?? []).includes(DECLARED_SHELL_TOOL),
+        JSON.stringify(commandTeammate?.tools),
+      )
+
+      const bindings = JSON.parse(await readFile(bindingsPath, 'utf8'))
+      const binding = Object.values(bindings.bindings ?? {}).find(entry => entry?.name === 'probe')
+      modeCheck('durable soul binding was written', binding !== undefined)
+      modeCheck('binding records the soul name', binding?.name === 'probe', String(binding?.name))
+      modeCheck('binding records the route', binding?.model?.model === 'deepseek-v4-pro')
+      modeCheck('binding records the tool matrix', JSON.stringify(binding?.tools) === JSON.stringify(['read', 'grep', 'glob']))
+      const bindingNames = Object.values(bindings.bindings ?? {}).map(entry => entry.name).sort()
+      modeCheck('both soul bindings were recorded', bindingNames.includes('probe') && bindingNames.includes('probe-cli'), JSON.stringify(bindingNames))
+      const commandBinding = Object.values(bindings.bindings ?? {}).find(entry => entry.name === 'probe-cli')
+      modeCheck(
+        'command soul binding keeps the portable shell declaration',
+        JSON.stringify(commandBinding?.tools) === JSON.stringify([DECLARED_SHELL_TOOL, 'read']),
+        JSON.stringify(commandBinding?.tools),
+      )
+
+      const routed = await findRoutedSession(join(home, 'sessions'))
+      modeCheck('child Session log records the routed model selection', routed !== undefined, routed?.file ?? 'not found')
     }
-    check('dsh run exits 0', exitCode === 0, `exit ${exitCode}`)
-    check('Lead final output contains SOUL_SMOKE_OK', stdout.includes('SOUL_SMOKE_OK'), output.slice(0, 300))
-
-    const observations = await readObservations(observationsPath)
-    const bootstrap = observations.find(entry => entry.kind === 'orchestrate-bootstrap')
-    check('the scripted bootstrap found /orchestrate', bootstrap?.commandFound === true)
-    check('the scripted bootstrap activated /orchestrate', bootstrap?.result?.kind === 'success', JSON.stringify(bootstrap ?? null))
-    check('the scripted bootstrap enabled Agent Teams', bootstrap?.teamEnabled === true)
-    const lead = observations.findLast(entry => entry.kind === 'lead')
-    const teammate = observations.find(entry => entry.kind === 'teammate')
-    check('Lead prompt carries the soul catalog', lead?.catalogInPrompt === true)
-    check('Lead prompt carries the soul-only policy', lead?.soulPolicyInPrompt === true)
-    check('base Team policy generic-subagent advice is shadowed', lead?.baseSubagentAdviceInPrompt === false)
-    check(
-      'the Lead prompt carries the workspace-preparation and expected-absence rules',
-      lead?.discoveryRuleInPrompt === true,
-    )
-    check('the active orchestrator guard denies stock subagent delegation', lead?.soulOnlyDenialObserved === true)
-    check('spawn_teammate schema exposes agent_type', lead?.spawnHasAgentType === true)
-    check('list_agent_souls is registered', lead?.hasListSouls === true)
-    const leadTools = Array.isArray(lead?.toolNames) ? lead.toolNames : []
-    check(
-      'Lead keeps the base Team task and control tools',
-      ['team_task_create', 'team_task_list', 'team_task_get', 'team_task_update', 'send_message', 'list_agents', 'wait_agent']
-        .every(name => leadTools.includes(name)),
-      JSON.stringify(leadTools),
-    )
-    check(
-      'Lead has exactly the base Team tools plus the plugin tools',
-      new Set(leadTools).size === leadTools.length
-        && leadTools.includes('spawn_teammate')
-        && leadTools.includes('list_agent_souls')
-        && leadTools.includes('manage_agent_souls'),
-      JSON.stringify(leadTools),
-    )
-    check('child environment excludes inherited credentials, proxies, and loader flags', lead?.environmentScrubbed === true)
-    check('child environment drops the seeded credential canary', lead?.envScrub?.credentialCanaryAbsent === true)
-    check('child environment drops the seeded proxy canary', lead?.envScrub?.proxyCanaryAbsent === true)
-    check('child environment drops the seeded loader canary', lead?.envScrub?.loaderCanaryAbsent === true)
-    check('child environment carries no usable provider credential', lead?.envScrub?.providerKeyEmpty === true)
-    check('teammate system prompt carries the soul persona', teammate?.personaOk === true)
-    check('soul body marker reached the teammate prompt', teammate?.markerOk === true)
-    const expectedProbeTools = expectedSoulTools('read', 'grep', 'glob')
-    check(
-      'teammate tool matrix is enforced',
-      JSON.stringify([...(teammate?.tools ?? [])].sort()) === JSON.stringify(expectedProbeTools),
-      JSON.stringify(teammate?.tools),
-    )
-    check('teammate model is routed', teammate?.modelOk === true, String(teammate?.model))
-    const globProbe = observations.find(entry => entry.kind === 'teammate-glob')
-    check(
-      'soul teammate invokes the real glob tool on this host',
-      globProbe?.ok === true,
-      String(globProbe?.sample ?? globProbe?.error ?? 'no glob observation'),
-    )
-    check(
-      'the glob probe listed the seeded file',
-      String(globProbe?.sample ?? '').includes('probe.txt'),
-      String(globProbe?.sample ?? ''),
-    )
-
-    const command = observations.find(entry => entry.kind === 'command')
-    checkCommandSurface(command, check)
-    const commandTeammate = observations.find(entry => entry.kind === 'teammate-command')
-    check('command-spawned teammate gets its persona', commandTeammate?.personaOk === true)
-    check('command-spawned teammate gets its body marker', commandTeammate?.markerOk === true)
-    const expectedCommandTools = expectedSoulTools(LIVE_SHELL_TOOL, 'read')
-    check('command-spawned teammate tool matrix is enforced', JSON.stringify([...(commandTeammate?.tools ?? [])].sort()) === JSON.stringify(expectedCommandTools), JSON.stringify(commandTeammate?.tools))
-    check(
-      `command-spawned teammate inherits the live ${LIVE_SHELL_TOOL} shell tool`,
-      (commandTeammate?.tools ?? []).includes(LIVE_SHELL_TOOL),
-      JSON.stringify(commandTeammate?.tools),
-    )
-    check(
-      `command-spawned teammate never advertises the absent ${DECLARED_SHELL_TOOL} spelling`,
-      !(commandTeammate?.tools ?? []).includes(DECLARED_SHELL_TOOL),
-      JSON.stringify(commandTeammate?.tools),
-    )
-
-    const bindings = JSON.parse(await readFile(bindingsPath, 'utf8'))
-    const binding = Object.values(bindings.bindings ?? {})[0]
-    check('durable soul binding was written', binding !== undefined)
-    check('binding records the soul name', binding?.name === 'probe', String(binding?.name))
-    check('binding records the route', binding?.model?.model === 'deepseek-v4-pro')
-    check('binding records the tool matrix', JSON.stringify(binding?.tools) === JSON.stringify(['read', 'grep', 'glob']))
-    const bindingNames = Object.values(bindings.bindings ?? {}).map(entry => entry.name).sort()
-    check('both soul bindings were recorded', bindingNames.includes('probe') && bindingNames.includes('probe-cli'), JSON.stringify(bindingNames))
-    const commandBinding = Object.values(bindings.bindings ?? {}).find(entry => entry.name === 'probe-cli')
-    check(
-      'command soul binding keeps the portable shell declaration',
-      JSON.stringify(commandBinding?.tools) === JSON.stringify([DECLARED_SHELL_TOOL, 'read']),
-      JSON.stringify(commandBinding?.tools),
-    )
-
-    const routed = await findRoutedSession(join(home, 'sessions'))
-    check('child Session log records the routed model selection', routed !== undefined, routed?.file ?? 'not found')
 
     console.log(`\nsmoke passed: ${checks.filter(entry => entry.ok).length}/${checks.length} checks`)
   } finally {
     canaries.restore()
-    await rm(root, { recursive: true, force: true })
+    await rm(baseRoot, { recursive: true, force: true })
   }
 }
 

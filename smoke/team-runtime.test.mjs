@@ -419,9 +419,9 @@ test('the child creation fence treats active orchestrator mode as strict', async
   assert.match(source, /deps\.isOrchestratorActive\?\.\(member\.root\) === true/)
 })
 
-test('the GUI child injects connection.authentication for the 0.2.2 admit contract', async () => {
+test('the GUI child injects connection:authentication for the admit contract', async () => {
   const source = await readFile(new URL('../index.js', import.meta.url), 'utf8')
-  assert.match(source, /ctx\.inject\(\[[^\]]*'connection\.authentication'/)
+  assert.match(source, /ctx\.inject\(\[[^\]]*'connection:authentication'/)
 })
 
 test('a detached cold-resumed child is a teammate, never a Lead', () => {

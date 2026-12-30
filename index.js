@@ -1,7 +1,7 @@
 /**
  * Agent Soul for Agent Teams.
  *
- * Adds a soul-aware delegation layer on top of the DSH 0.3.0 Agent Teams rows.
+ * Adds a soul-aware delegation layer on top of the DSH 0.4.1 Agent Teams rows.
  * The shipped `tool-agent-team` row stays enabled and owns the shared task
  * board; this plugin adds `spawn_teammate`, the Lead soul catalog, a scoped
  * policy shadow, and the soul-only guard/fence. A user defines one Markdown
@@ -361,7 +361,7 @@ export async function apply(ctx, rawConfig) {
   // ACP) never activate this child, and every non-GUI capability keeps working.
   // The child injects the Host services its routes touch directly (the trust
   // fence and the team roster); its `get()` reads stay optional per call.
-  ctx.inject(['webServer', 'connection', 'connection.authentication', 'agents', 'agentTeams', 'subagents'], (guiCtx) => {
+  ctx.inject(['webServer', 'connection', 'connection:authentication', 'agents', 'agentTeams', 'subagents'], (guiCtx) => {
     try {
       installGui(guiCtx, {
         ctx: guiCtx,

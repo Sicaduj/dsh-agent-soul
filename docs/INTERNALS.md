@@ -84,7 +84,7 @@ profile cordis.patch.yml
                                  + manage_agent_souls (lib/admin-tool.js)
                                  + orchestrator.reapplyIfActive
         teammate               → applyTeammateSoul (lib/apply.js)
-      optional ctx.inject(webServer, connection, connection.authentication, agents, agentTeams, subagents):
+      optional ctx.inject(webServer, connection, connection:authentication, agents, agentTeams, subagents):
         installGui             → lib/gui-host.js routes
                                  → lib/admin.js document layer
                                  → lib/preferences.js default-Soul state
@@ -1110,7 +1110,7 @@ This plugin's patch only inserts `agent-soul-team`; it must not disable or repla
    orchestrator runtime, then schedules one `inspectBaseTeamRow` after the Loader settles. A
    disabled/absent base row is logged with the manual fix; it is never auto-edited.
 2. It installs the optional GUI in a child `ctx.inject(['webServer', 'connection',
-   'connection.authentication', 'agents', 'agentTeams', 'subagents'], …)`. The nested verifier is
+   'connection:authentication', 'agents', 'agentTeams', 'subagents'], …)`. The nested verifier is
    required for `connection.admit` to authenticate the exact routes. The child is only created when those services exist (a Web
    profile). A GUI install failure is logged and does not fail the plugin.
 3. It registers `agent/created` and `agent/disposed`, then prepares every already-live Agent with

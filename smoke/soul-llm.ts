@@ -84,15 +84,66 @@ function identityOf(messages: MessageLike[]): string {
 }
 
 function toolCallNames(messages: MessageLike[]): string[] {
-  return messages.flatMap(message => message.role === 'assistant'
-    ? message.content.filter(block => block.type === 'tool-call').map(block => block.name ?? '')
-    : [])
+  const names: string[] = []
+  for (const message of messages) {
+    if (message.role !== 'assistant') continue
+    for (const block of message.content) {
+      if (block.type !== 'tool-call') continue
+      if (block.name === 'run_code') {
+        let code = ''
+        try { code = String(JSON.parse(block.arguments ?? '{}').code ?? '') } catch { code = '' }
+        for (const match of code.matchAll(/tools\["([^"]+)"\]\(/g)) names.push(match[1])
+      } else if (block.name !== undefined && block.name !== '') {
+        names.push(block.name)
+      }
+    }
+  }
+  return names
 }
 
 /** The text of the most recent tool result, joined across text blocks. */
 function lastToolText(messages: MessageLike[]): string {
   const tool = messages.findLast(message => message.role === 'tool')
   return tool?.content.flatMap(block => block.type === 'text' ? [block.text ?? ''] : []).join('\n') ?? ''
+}
+
+/** Whether this model step offers only the PTC program entry directly. */
+function isPtc(options: GenerateOptions): boolean {
+  return options.tools.some(tool => tool.name === 'run_code')
+}
+
+/** Tool binding names declared by the generated PTC SDK prompt section. */
+function sdkToolNames(system: string): string[] {
+  return [...new Set([...system.matchAll(/Available `run_code` tool `([^`]+)`:/g)].map(match => match[1]))]
+}
+
+/** Model-facing tools: direct schemas under a native root, SDK bindings under PTC. */
+function visibleToolNames(options: GenerateOptions, messages: MessageLike[]): string[] {
+  if (isPtc(options)) return sdkToolNames(systemTextOf(options, messages))
+  return options.tools.map(tool => tool.name)
+}
+
+/** One tool's generated SDK section (heading, description, and signature). */
+function sdkToolSection(system: string, name: string): string {
+  const marker = 'Available `run_code` tool `' + name + '`:'
+  const start = system.indexOf(marker)
+  if (start === -1) return ''
+  const next = system.indexOf('Available `run_code` tool `', start + marker.length)
+  return system.slice(start, next === -1 ? undefined : next)
+}
+
+/** Emit direct tool calls, or one run_code program that calls them as bindings. */
+function emitCalls(specs: ToolChunkSpec[], ptc: boolean): StreamChunk[] {
+  if (!ptc) return toolChunks(specs)
+  const code = specs.map((spec) => {
+    const name = JSON.stringify(spec.name)
+    const args = JSON.stringify(spec.args)
+    return `try { inspect(await tools[${name}](${args})) } catch (error) { inspect("SOUL_CALL_ERROR: " + String(error && error.message || error)) }`
+  }).join('\n')
+  return toolChunks([{
+    name: 'run_code',
+    args: { description: 'Run scripted soul smoke tool calls', code },
+  }])
 }
 
 /**
@@ -126,7 +177,8 @@ function peerText(messages: MessageLike[]): string {
 function teammateChunks(options: GenerateOptions): StreamChunk[] {
   const messages = messagesOf(options)
   const system = systemTextOf(options, messages)
-  const tools = options.tools.map(tool => tool.name)
+  const ptc = isPtc(options)
+  const tools = visibleToolNames(options, messages)
   const observation = {
     kind: 'teammate',
     identity: identityOf(messages),
@@ -145,13 +197,13 @@ function teammateChunks(options: GenerateOptions): StreamChunk[] {
   // Windows failure this guards against was reported as "glob is unavailable",
   // while the tool was present and only the target path was wrong.
   if (!calls.includes('glob')) {
-    return toolChunks([{ name: 'glob', args: { pattern: '*', path: globProbeDir() } }])
+    return emitCalls([{ name: 'glob', args: { pattern: '*', path: globProbeDir() } }], ptc)
   }
   if (!calls.includes('send_message')) {
     const output = lastToolText(messages)
-    const failed = output.length === 0 || /ToolCallError|search failed|^Error:/mu.test(output)
+    const failed = output.length === 0 || /ToolCallError|SOUL_CALL_ERROR|search failed|^Error:/mu.test(output)
     observe({ kind: 'teammate-glob', path: globProbeDir(), ok: !failed, sample: output.slice(0, 240) })
-    return toolChunks([{ name: 'send_message', args: { agent: 'lead', message: result } }])
+    return emitCalls([{ name: 'send_message', args: { agent: 'lead', message: result } }], ptc)
   }
   return textChunks('Probe complete.')
 }
@@ -164,27 +216,34 @@ function leadChunks(options: GenerateOptions): StreamChunk[] {
     return textChunks(`SOUL_SMOKE_OK ${peer.trim()} COMMAND=${JSON.stringify(commandObservation)}`)
   }
   const calls = toolCallNames(messages)
+  const ptc = isPtc(options)
+  const systemForTools = systemTextOf(options, messages)
+  const visibleTools = visibleToolNames(options, messages)
+  const hasSpawn = ptc ? visibleTools.includes('spawn_teammate') : options.tools.some(tool => tool.name === 'spawn_teammate')
   const spawnTool = options.tools.find(tool => tool.name === 'spawn_teammate')
   // /orchestrate can finish inside this first model step; the step's tool schema is
   // still the pre-activation one. Take one harmless wait step so the next step sees
   // the registered Soul tools instead of producing an unknown-tool error.
-  if (spawnTool === undefined) {
-    return toolChunks([{ name: 'wait_agent', args: { timeout_ms: 1 } }])
+  if (!hasSpawn) {
+    return emitCalls([{ name: 'wait_agent', args: { timeout_ms: 1 } }], ptc)
   }
   // Probe the exclusive-delegation guard once before the legal spawn. The tool is
   // still visible on the Lead, so only the plugin guard can produce this denial.
   if (!calls.includes('subagent')) {
-    return toolChunks([{
+    return emitCalls([{
       name: 'subagent',
       args: {
         name: 'forbidden-stock-child',
         description: 'stock-delegation denial probe',
         prompt: 'This child must never start while orchestrator mode is active.',
       },
-    }])
+    }], ptc)
   }
   const spawnProperties = spawnTool?.parameters['properties'] as Record<string, unknown> | undefined
-  const listTool = options.tools.find(tool => tool.name === 'list_agent_souls')
+  const spawnHasAgentType = ptc
+    ? sdkToolSection(systemForTools, 'spawn_teammate').includes('agent_type')
+    : spawnProperties !== undefined && Object.hasOwn(spawnProperties, 'agent_type')
+  const hasListSouls = ptc ? visibleTools.includes('list_agent_souls') : options.tools.some(tool => tool.name === 'list_agent_souls')
   // The runner seeds removable canaries into its own environment before this
   // child starts; each one must be absent from the real child process env. A
   // provider key may be present only as the empty override the runner writes.
@@ -201,10 +260,11 @@ function leadChunks(options: GenerateOptions): StreamChunk[] {
   const systemText = systemTextOf(options, messages)
   observe({
     kind: 'lead',
+    ptc,
     model: options.model,
-    toolNames: options.tools.map(tool => tool.name),
-    spawnHasAgentType: spawnProperties !== undefined && Object.hasOwn(spawnProperties, 'agent_type'),
-    hasListSouls: listTool !== undefined,
+    toolNames: visibleTools,
+    spawnHasAgentType,
+    hasListSouls,
     catalogInPrompt: systemText.includes('Available teammate souls'),
     soulPolicyInPrompt: systemText.includes('Delegation is soul-only'),
     discoveryRuleInPrompt: systemText.includes('### Workspace preparation')
@@ -216,7 +276,7 @@ function leadChunks(options: GenerateOptions): StreamChunk[] {
     latestCalls: latestAssistantCalls(messages),
   })
   if (!calls.includes('spawn_teammate')) {
-    return toolChunks([{
+    return emitCalls([{
       name: 'spawn_teammate',
       args: {
         name: 'probe-1',
@@ -224,9 +284,9 @@ function leadChunks(options: GenerateOptions): StreamChunk[] {
         prompt: 'SOUL_PROBE_TASK: report your persona, allowed tools, and routed model.',
         agent_type: 'probe',
       },
-    }])
+    }], ptc)
   }
-  return toolChunks([{ name: 'wait_agent', args: { timeout_ms: 10000 } }])
+  return emitCalls([{ name: 'wait_agent', args: { timeout_ms: 10000 } }], ptc)
 }
 
 /** The teammate spawned by the user-invocable slash command. */
@@ -237,7 +297,7 @@ function commandTeammateChunks(options: GenerateOptions): StreamChunk[] {
     kind: 'teammate-command',
     identity: identityOf(messages),
     model: options.model,
-    tools: options.tools.map(tool => tool.name),
+    tools: visibleToolNames(options, messages),
     personaOk: system.includes('You are the command-line probe'),
     markerOk: system.includes('COMMAND_SOUL_MARKER'),
   })

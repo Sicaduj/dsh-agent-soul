@@ -2,7 +2,7 @@
 
 Keyless end-to-end and focused verification for the plugin from its own project directory. The
 end-to-end harness boots a real `dsh --profile headless` process from the DSH source checkout with a
-temporary `DSH_HOME`, the DSH 0.3.0 base bundle (which owns the Team task board), and this
+temporary `DSH_HOME`, the DSH 0.4.1 base bundle (which owns the Team task board), and this
 workspace's plugin, then drives it with a scripted LLM adapter (`soul-llm.ts`). The fixtures
 require no credentials or network access by design; the harness does not monitor network syscalls.
 
@@ -17,7 +17,7 @@ Prerequisites:
 - Start in the plugin project root (the directory containing `package.json` and `smoke/`).
 - Use Node **>=24.9.0**, inherited from the DSH checkout's engine requirement.
 - Have an existing DSH source checkout with its workspace dependencies installed, including `tsx`.
-  `DSH_CHECKOUT` defaults to `/Users/zosyn/LLM/deepseek-harness`; set it to the actual checkout.
+  `DSH_CHECKOUT` defaults to `/Users/zosyn/LLM/deepseek-harness`; set it to the actual checkout (for example `$env:DSH_CHECKOUT='Z:\DeepSeek-Data\deepseek-harness'` in PowerShell on Windows).
 - The plugin has no build step, package scripts, or plugin dependencies to install. The fixtures
   need no credentials.
 
@@ -42,10 +42,17 @@ cd "$SMOKE_COPY/plugin"
 node smoke/run-smoke.mjs
 ```
 
-The harness runs **65 checks**. It passed **65/65** directly from this working tree on 2026-12-15
-(Windows 11 Pro, Node 26.13.1) against DSH `0.3.0-rc.2`, on 2026-12-11 (macOS arm64, Node 26.13.1)
-against DSH `0.3.0-alpha.1`, and on 2026-11-16 (Windows 11 Pro, Node 24.22.1) against DSH `0.2.2` —
-dated point-in-time results, not a platform matrix. It asserts,
+The harness runs **112 checks**: 20 shared checks (canary seeding, bundled catalog/doctrine in an
+empty workspace, and isolated-package write fences) plus 46 checks in each of two headless runs —
+DSH 0.4.1's default PTC root (`run_code` program tool, with the scripted adapter calling SDK bindings
+inside `run_code`) and the native root selected through `apps/cli/config/examples/native.patch.yml`.
+Both roots assert the Lead's Soul surface, the `agent_type` schema (from direct schema or generated
+SDK signature), the soul-only guard denial, exact teammate tool matrices, model routing, the real
+`glob` probe, slash-command execution, and durable bindings. It passed **112/112** directly from
+this working tree on 2026-12-29 (Windows 11 Pro, Node 26.13.1) against DSH `0.4.1-alpha.1`; the
+earlier 65-check single-root harness passed 65/65 on 2026-12-15 against DSH `0.3.0-rc.2`, on
+2026-12-11 (macOS arm64) against `0.3.0-alpha.1`, and on 2026-11-16 against `0.2.2` — dated
+point-in-time results, not a platform matrix. It asserts,
 against the real Cordis runtime and real temporary directories rather than mocks:
 
 - the plugin's bundled defaults are workspace-independent: a brand-new workspace with no plugin
@@ -216,6 +223,15 @@ The runner now rejects any target other than `candidate` with a clear message. U
 pre-0.2.2 checkout only with its matching DSH version, outside this port's verification scope.
 
 ## Current aggregate results
+
+On 2026-12-29 against DSH `0.4.1-alpha.1` on Windows 11 Pro (Node 26.13.1), the focused suites ran
+**130 tests** with **121 passed** (the same 9 pre-existing symlink-privilege/GUI-poll environment
+failures below), the dual-mode smoke harness passed **112/112** (46/46 PTC + 46/46 native + 20 shared),
+and `node smoke/run-windows-parity.mjs` passed **14/14**. An isolated Web profile boot on the same
+checkout mounted the plugin and `connection:authentication` child cleanly, served the combined
+browser bundle containing the `settings.agentSoul` page, and answered `GET /agent-soul/overview`
+with HTTP 200 under cookie authentication (only the unrelated `deepseek-account-notifications`
+entry stayed pending because the harness intentionally disables `deepseek-account`).
 
 On 2026-12-15 against DSH `0.3.0-rc.2` on Windows 11 Pro (Node 26.13.1), the focused suites ran
 **130 tests** with **121 passed** (the 9 failures are the pre-existing symlink-privilege/GUI-poll

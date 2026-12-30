@@ -15,7 +15,7 @@ Each **Soul** is a Markdown file. Its body becomes the teammate’s system instr
 
 ## Quick start
 
-You'll need **DSH `0.3.0-rc.2`** or a compatible 0.3 release, **Node.js 24.22.3+ on 24.x or 26.13.1+**, and the `@deepseek-ai/dsh-base` profile composition. Keep the shipped `tool-agent-team` row enabled. It provides the shared task board.
+You'll need **DSH `0.4.1-alpha.1`** or a newer `0.4.x` release (fully compatible with DSH `0.4.1-alpha.1`, including Agent Mode / `run_code` and Legacy native tools), **Node.js 24.22.3+ on 24.x or 26.13.1+**, and the `@deepseek-ai/dsh-base` profile composition. Keep the shipped `tool-agent-team` row enabled. It provides the shared task board.
 
 ### 1. Install the bundle
 
@@ -48,7 +48,7 @@ Open a session in the cloned repository and send this message to the Lead.
 
 > Ask the generalist to read package.json and cordis.patch.yml. Report the package version and the profile row this bundle adds. Cite both files and make no changes.
 
-For this checkout, expect **`0.6.7`** and **`agent-soul-team`**. The Lead uses `spawn_teammate` to start the specialist. If it omits `agent_type`, the configured default Soul takes the assignment.
+For this checkout, expect **`0.7.0`** and **`agent-soul-team`**. The Lead uses `spawn_teammate` to start the specialist. If it omits `agent_type`, the configured default Soul takes the assignment.
 
 > [!IMPORTANT]
 > While Agent Teams or orchestrator mode is active, every new teammate needs a valid Soul. Generic `subagent` and `subagent_fork` calls are blocked. With both modes off, standard DSH delegation works as usual.

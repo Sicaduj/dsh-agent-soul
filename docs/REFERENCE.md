@@ -27,7 +27,13 @@ See [Run work log](#run-work-log).
 ## Upgrade notes
 
 <details>
-<summary><strong>Upgrading from an earlier release?</strong> Expand for 0.1–0.6 migration and compatibility notes.</summary>
+<summary><strong>Upgrading from an earlier release?</strong> Expand for 0.1–0.7 migration and compatibility notes.</summary>
+
+> **Upgrading from 0.6.x to 0.7.0 (DSH `0.4.1-alpha.1`).** Version 0.7.0 requires DSH `^0.4.1-alpha.1`
+> and moves the Settings GUI child's service injection from `connection.authentication` to
+> `connection:authentication`. Both Agent Mode (`ptc`, the DSH 0.4.1 default where tools are
+> `run_code` bindings) and Legacy (`standard`) native tool calls work; no soul file, binding,
+> or `cordis.patch.yml` override change is needed.
 
 > **Upgrading from 0.1.** This release makes delegation soul-only, adds a selectable default Soul,
 > and makes orchestrator activation explicit:
@@ -99,28 +105,43 @@ See [Run work log](#run-work-log).
 Leave `bundledEditable` out (or set it `false`) to keep the 0.3 read-only behavior. See
 [Configuration](#configuration) for the flag's scope and its risks.
 
-**Release status (2026-12-11 UTC).** This working tree is released as **`v0.6.7`**: the DSH
-`0.3.0-alpha.1` port plus the tool-surface follow-ups (PRs #27–#29). `v0.6.5` and `v0.6.6` were
-published to `main` without a GitHub release; Releases exist for `v0.4.0`, `v0.6.0`–`v0.6.4`, and
-`v0.6.7`. The **Use default agent souls** switch, the Plugins-page **Use Default Agent Souls** page,
+**Release status (2026-12-29).** This working tree is released as **`v0.7.0`**: the DSH
+`0.4.1-alpha.1` compatibility release on top of `v0.6.7` (the DSH `0.3.0-alpha.1` port plus the
+tool-surface follow-ups from PRs #27–#29). Earlier `v0.6.5` and `v0.6.6` were published to `main`
+without a GitHub release; Releases exist for `v0.4.0`, `v0.6.0`–`v0.6.4`, `v0.6.7`, and `v0.7.0`. The **Use default agent souls** switch, the Plugins-page **Use Default Agent Souls** page,
 and in-place editing of the packaged catalog and doctrine were introduced in 0.4.0 (PRs #4–#6,
 2026-11-08 UTC); that date refers to those feature merges, not to later fixes. On an installation
 older than plugin 0.4.0, the packaged souls and `defaults/orchestrator.md` are always read-only and
 those controls do not exist — skip the `bundledEditable` paragraphs in this README.
 
-**Working-tree scope (0.6.7).** This README documents the working tree whose manifest is `0.6.7`:
-the DSH `0.3.0-alpha.1` Agent Teams port. It includes the 0.3.0 tool-registry migration
+**Working-tree scope (0.7.0).** This reference documents the working tree whose manifest is `0.7.0`:
+the DSH `0.4.1-alpha.1` Agent Teams port (carrying forward the `0.3.0-alpha.1` port). It includes the 0.3.0 tool-registry migration
 (Agent-scoped `tools.getAll()` and a per-Agent tool registry replacing the removed
 `tools.definitions()` and `register(tool, { when })`), and the verifier soul no longer declares the
 removed `working_directory` tool. The plugin is a soul-aware layer over the shipped subagent-based
 Team tools rather than a replacement for the shipped Team row.
 
-**DSH `0.3.0-rc.2` compatibility (2026-12-15).** Verified fully compatible with DSH `0.3.0-rc.2`.
-The 0.3.0-rc.1 and 0.3.0-rc.2 upgrade guides cover Computer use, the pi-ai model catalog and image
-dimensions, and test-only `AgentRegistry.register()`; Agent Soul uses none of those surfaces and
-needs no migration. End-to-end smoke passed **65/65** on Windows 11 Pro (Node 26.13.1), and the
-focused suites passed **121/130** with only the 9 documented Windows symlink/GUI-poll environment
-failures.
+**DSH `0.4.1-alpha.1` compatibility (2026-12-29).** Verified fully compatible with DSH `0.4.1-alpha.1`
+(`engines.dsh` is `^0.4.1-alpha.1`). Migrated the GUI child's associated service key from
+`connection.authentication` to `connection:authentication` per the 0.4.0 `cordis-associate-colon`
+guide (JavaScript property access such as `ctx.connection` and `connection.admit(...)` is unchanged).
+Audited the 0.3.0-rc.2–0.4.1-alpha.1 upgrade guides against the plugin's surfaces: the plugin's
+`agent/created` serial listener resolves to `undefined` (never `false`) and its `agent/disposed`
+listener returns `undefined`, so the 0.4.1 `cordis-bail-result` change needs no listener change; the
+plugin uses no `outputSchema`, `isBailed`, `agentLoop.create`, `agentPresets.recompose`, `preset-cordis`
+overrides, or `session.fork` `origin` field.
+
+The 0.4.1 `session-modes` default to Agent Mode (`ptc`, where `run_code` is the only direct tool and
+other tools are program bindings) is supported: soul permission matrices still go through scoped
+`tools.restrict({ allow })` on inner bindings (never restricting `run_code` itself), and the soul-only
+`tools.guard` denial still blocks stock `subagent`/`subagent_fork` calls made inside `run_code`
+programs. Legacy native tool calls (`standard` preset or `native.patch.yml`) work unchanged.
+End-to-end smoke passed **112/112** (20 shared module/safety checks plus **46/46** in default PTC mode
+and **46/46** under `native.patch.yml`) on Windows 11 Pro (Node 26.13.1), the parity probe passed
+**14/14**, and the focused suites passed **121/130** with only the 9 documented Windows
+symlink-privilege/GUI-poll environment failures. In an isolated Web profile on DSH 0.4.1-alpha.1, the
+Settings GUI Host routes returned HTTP 200 through cookie-authenticated `connection.admit` and the
+combined browser bundle served the Agent Soul settings section.
 
 </details>
 
@@ -128,7 +149,7 @@ failures.
 
 ### Requirements
 
-- **DSH `0.3.0-rc.2` or newer** (verified compatibility; `engines.dsh` is `^0.3.0-rc.2`). The plugin uses `ctx.subagents.startActivation`,
+- **DSH `0.4.1-alpha.1` or newer** (verified compatibility; `engines.dsh` is `^0.4.1-alpha.1`, which also accepts `0.4.1` and later `0.4.x` releases). The plugin uses `ctx.subagents.startActivation`,
   `ctx.subagents.rootOf`/`namesOf`/`listDescendants`, and the base `tool-agent-team` row. The
   pre-0.2.2 roster API (`tryMembership`, `spawnTeammate`, `listMembers`) is gone and is not
   supported.
@@ -141,7 +162,7 @@ failures.
   logged and the rest of the plugin still activates.
 - The **Web** profile for Settings → Agent Soul. The Host tools work in headless profiles; only
   the page is absent. The Web profile also provides `connection` and its nested
-  `connection.authentication` verifier; the GUI child injects both and uses
+  `connection:authentication` verifier (associated service key uses `:`; JavaScript property access stays dotted); the GUI child injects both and uses
   `connection.admit({ headers, method, url })` for the exact-route trust fence (the pre-0.2.2
   `requestRejection` method is only a fallback).
 - Node.js **>= 24.22.3** in the 24.x line, or **>= 26.13.1**. The plugin has no dependencies and imports only `node:` builtins and
@@ -1493,13 +1514,14 @@ node --check client.js
 # focused module suites (keyless; temporary directories only), 130 tests
 node --test smoke/*.test.mjs
 
-# end-to-end harness (safe directly; 65 checks)
+# end-to-end harness (safe directly; 112 checks across PTC and native roots)
 node smoke/run-smoke.mjs
 ```
 
-On 2026-12-15, `node --test smoke/*.test.mjs` ran **130 tests** and **121 passed** on Windows 11 Pro
-(Node 26.13.1) against DSH `0.3.0-rc.2`; the 9 failures are the pre-existing symlink-privilege/GUI-poll
-environment failures in unrelated suites. On 2026-12-11, the same suite ran **130 tests** and
+On 2026-12-29, `node --test smoke/*.test.mjs` ran **130 tests** and **121 passed** on Windows 11 Pro
+(Node 26.13.1) against DSH `0.4.1-alpha.1`; the 9 failures are the pre-existing symlink-privilege/GUI-poll
+environment failures in unrelated suites. On 2026-12-15 it also ran **130 tests** and **121 passed**
+against DSH `0.3.0-rc.2` with the same 9 environment failures. On 2026-12-11, the same suite ran **130 tests** and
 **130 passed** on macOS arm64 (Node 26.13.1) against DSH `0.3.0-alpha.1`. An earlier 2026-11-16
 Windows run reported 129 tests with the same 9 environment failures.
 End-to-end verification boots a real `dsh --profile headless` process from a DSH source checkout
@@ -1526,8 +1548,10 @@ node smoke/run-smoke.mjs
 DSH_CHECKOUT=/path/to/deepseek-harness node smoke/run-smoke.mjs
 ```
 
-The harness runs **65 checks** and passed **65/65** on 2026-12-15 on Windows 11 Pro (Node 26.13.1)
-against DSH `0.3.0-rc.2`; it also passed **65/65** on 2026-12-11 on macOS arm64 (Node 26.13.1)
+The harness now runs **112 checks** (20 mode-independent checks plus 46 per root): it passed
+**112/112** on 2026-12-29 on Windows 11 Pro (Node 26.13.1) against DSH `0.4.1-alpha.1`, exercising both
+the default PTC root (`run_code`) and the native root via `apps/cli/config/examples/native.patch.yml`.
+The earlier single-root harness ran **65 checks** and passed **65/65** on 2026-12-15 against DSH `0.3.0-rc.2`; it also passed **65/65** on 2026-12-11 on macOS arm64 (Node 26.13.1)
 against DSH `0.3.0-alpha.1`, 65/65 on 2026-11-16 on Windows 11 Pro, and 62/62 on 2026-11-14
 before the three discovery checks were added — dated point-in-time results,
 re-runnable directly with `node smoke/run-smoke.mjs` — starting with
